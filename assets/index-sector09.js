@@ -26385,28 +26385,22 @@ class Tv {
       o &&
         (this.orderCard.innerHTML = `<div class="order-title">Customer order <b data-testid="order-progress">${o.plated}/${o.count} on plate</b></div>\n        <ul>${o.lines.map((a) => `<li>${a}</li>`).join("")}</ul>`));
   }
-  showResult(t) {
-    const p = (i) => `${Math.round(i * 100)}%`,
-      n = Object.entries(t.issues),
-      k = t.sale,
-      ok = k.ok,
-      w = Math.round(k.waited || 0),
-      mm =
-        {
-          happy: "Happy",
-          sad: "Disappointed",
-          angry: "Angry",
-        }[k.mood] || "Content",
-      got = Math.max(0, (t.order ? t.order.count : 0) - (t.missingPuris || 0));
-    ((this.result.innerHTML = `<div class="result-badge ${ok ? "ok" : "bad"}" data-testid="result-status">${ok ? "Order completed" : "Order failed - incorrect plate"}</div>\n      <div class="result-stars" data-testid="result-stars">${"★".repeat(t.stars)}<span>${"★".repeat(5 - t.stars)}</span></div>\n      <h3>${t.stars >= 4 ? "Delicious!" : t.stars >= 3 ? "Decent plate" : "Customer not happy"}</h3>\n      <div class="result-rows">\n        <div><span>Customer</span><b>#${k.cid} ${k.who}</b></div>\n        <div><span>Money earned</span><b class="money" data-testid="result-money">₹${k.pay}</b></div>\n        ${k.tip ? `<div><span>Tip / bonus</span><b class="money" data-testid="result-tip">+₹${k.tip}</b></div><div class="sub"><span>${k.bonuses.join(" · ")}</span></div>` : ""}\n        ${k.penalty > 0 ? `<div><span>Reduced pay</span><b class="neg" data-testid="result-penalty">-₹${k.penalty}</b></div>` : ""}\n        <div class="tot"><span>Total to cash tray</span><b data-testid="result-total">₹${k.total}</b></div>\n        <div><span>Customer happiness</span><b data-testid="result-happiness">${mm}</b></div>\n        <div class="sub"><span>"${k.react}"</span></div>\n        <div><span>Rating</span><b data-testid="result-rating">${t.stars} / 5</b></div>\n        <div><span>Food quality</span><b data-testid="result-quality">${p(t.quality)}</b></div>\n        <div><span>Order accuracy</span><b data-testid="result-accuracy">${p(t.accuracy)}</b></div>\n        <div><span>Puris served</span><b data-testid="result-quantity">${got} / ${t.order ? t.order.count : 0}</b></div>\n        <div><span>Service time</span><b data-testid="result-service-time">${Math.floor(w / 60)}:${String(w % 60).padStart(2, "0")}</b></div>\n        <div><span>Customer satisfaction</span><b data-testid="result-satisfaction">${p(t.satisfaction)}</b></div>\n      </div>\n      <div class="result-sub">Mistakes</div>\n      <ul class="result-issues" data-testid="result-mistakes">${n.length ? n.map(([i, r]) => `<li>${i}${r > 1 ? ` ×${r}` : ""}</li>`).join("") : '<li class="good">No mistakes</li>'}</ul>\n      <small>tap to close</small>`),
-      this.result.classList.remove("hidden"),
-      clearTimeout(this.resultTimer),
-      (this.resultTimer = setTimeout(
-        () => this.result.classList.add("hidden"),
-        9e3,
-      )),
-      this.coinBurst(k.total, "pending-label"),
-      (this.dailyKey = ""));
+  showResult(t, pt) {
+    const k = t.sale;
+    setTimeout(() => {
+      const el = document.createElement("div");
+      el.className = "customer-stars";
+      el.dataset.testid = "customer-stars";
+      el.setAttribute("aria-label", t.stars + " out of 5 stars");
+      el.textContent = "★".repeat(t.stars) + "☆".repeat(5 - t.stars);
+      el.style.left = (pt ? pt.x : innerWidth / 2) + "px";
+      el.style.top = (pt ? pt.y : innerHeight * 0.3) + "px";
+      document.body.appendChild(el);
+      setTimeout(() => el.classList.add("out"), 1100);
+      setTimeout(() => el.remove(), 1500);
+    }, 650);
+    this.coinBurst(k.total, "pending-label");
+    this.dailyKey = "";
   }
   coinBurst(t, e = "pending-label") {
     const n = Yt(e);
@@ -26590,14 +26584,20 @@ class Tv {
     const b = Fo[t.level],
       nx = Fo[t.level + 1];
     let h = `<div class="up-card tier${nx ? "" : " owned"}" data-testid="stall-expansion-card"><div><h3>Stall expansion</h3><p>${nx ? `${nx.name}: ${nx.blurb}` : "Fully expanded: Grand Stall."}</p><div class="up-fx">Now: ${b.name} · queue ${b.maxQueue} · base ₹${b.price}/plate</div></div><div class="up-side">${nx ? `<button class="buy-btn" data-act="tier" data-testid="buy-upgrade-${t.level + 1}" ${t.money < nx.cost || P9.lv() < nx.reqLv ? "disabled" : ""}>${P9.lv() < nx.reqLv ? `Business level ${nx.reqLv} needed` : t.money < nx.cost ? `Need ${zn(nx.cost - t.money)} more` : `Buy ${zn(nx.cost)}`}</button>` : '<span class="tag">Maxed</span>'}</div></div>`;
-    for (const [k, u] of Object.entries(UPG)) {
-      const l = t.up[k] | 0,
-        max = u.costs.length,
-        c = u.costs[l];
-      let pips = "";
-      for (let i = 0; i < max; i++)
-        pips += `<i class="${i < l ? "on" : ""}"></i>`;
-      h += `<div class="up-card${l >= max ? " owned" : ""}" data-testid="upgrade-card-${k}"><div><h3>${u.name}</h3><p>${u.blurb}</p><div class="up-fx" data-testid="upgrade-effect-${k}">${u.label}: <b>${u.val(l)}</b>${l < max ? ` → <b>${u.val(l + 1)}</b>` : ""}</div></div><div class="up-side"><div class="pips" data-testid="upgrade-level-${k}" title="Level ${l} of ${max}">${pips}</div>${l >= max ? '<span class="tag">Max level</span>' : `<button class="buy-btn" data-act="up" data-key="${k}" data-testid="buy-upgrade-${k}" ${t.money < c || P9.upLocked(k, l) ? "disabled" : ""}>${P9.upLocked(k, l) ? `Business level ${UPG[k].req[l]} needed` : t.money < c ? `Need ${zn(c - t.money)} more` : `Upgrade ${zn(c)}`}</button>`}</div></div>`;
+    for (const [gk, gt, gd] of UP2_GROUPS) {
+      h += `<h3 class="pg-h up-grp" data-testid="upgrade-group-${gk}">${gt}</h3><p class="up-grp-d">${gd}</p>`;
+      for (const [k, u] of Object.entries(UPG)) {
+        if (u.grp !== gk) continue;
+        const l = t.up[k] | 0,
+          max = u.costs.length,
+          c = u.costs[l],
+          lvLock = l < max && P9.upLocked(k, l),
+          poor = l < max && t.money < c;
+        let pips = "";
+        for (let i = 0; i < max; i++)
+          pips += `<i class="${i < l ? "on" : ""}"></i>`;
+        h += `<div class="up-card${l >= max ? " owned" : ""}${lvLock || poor ? " locked" : ""}" data-testid="upgrade-card-${k}"><div><h3>${u.name}${lvLock ? ' <span class="lock-tag" data-testid="upgrade-lock-' + k + '">Locked</span>' : ""}</h3><p>${u.blurb}</p><div class="up-fx" data-testid="upgrade-effect-${k}">${u.label}: <b>${u.val(l)}</b>${l < max ? ` → <b>${u.val(l + 1)}</b>` : ""}</div></div><div class="up-side"><div class="pips" data-testid="upgrade-level-${k}" title="Level ${l} of ${max}">${pips}</div>${l >= max ? '<span class="tag">Max level</span>' : `<button class="buy-btn" data-act="up" data-key="${k}" data-testid="buy-upgrade-${k}" ${poor || lvLock ? "disabled" : ""}>${lvLock ? `Business level ${UPG[k].req[l]} needed` : poor ? `Need ${zn(c - t.money)} more` : `Upgrade ${zn(c)}`}</button>`}</div></div>`;
+      }
     }
     return h;
   }
@@ -27434,6 +27434,7 @@ const Wo = {
     },
     impatient: {
       id: "impatient",
+      model: "npc_1",
       label: "Impatient",
       tagline: "Wants it fast, hates waiting",
       accent: "#ff5a3c",
@@ -27451,6 +27452,7 @@ const Wo = {
     },
     spicy: {
       id: "spicy",
+      model: "npc_1",
       label: "Spicy lover",
       tagline: "The hotter the better",
       accent: "#e8412a",
@@ -27468,6 +27470,7 @@ const Wo = {
     },
     sweet: {
       id: "sweet",
+      model: "npc_2",
       label: "Sweet lover",
       tagline: "Sweet pani, extra chutney",
       accent: "#f08cb6",
@@ -27502,6 +27505,7 @@ const Wo = {
     },
     vip: {
       id: "vip",
+      model: "npc_1",
       label: "VIP",
       tagline: "Premium plate, pays extra",
       accent: "#ffd25a",
@@ -27743,6 +27747,17 @@ function Vv(s, t, e) {
             (n.bodyRz = Math.sin(t * 0.7 + r) * 0.02));
       break;
     }
+
+    case "sit":
+      n.bodyY = -0.37;
+      n.legLx = -1.15;
+      n.legRx = -1.15;
+      n.armLx = -0.35 + Math.sin(t * 0.7 + r) * 0.04;
+      n.armRx = -0.35;
+      n.foreLx = -0.8;
+      n.foreRx = -0.8;
+      n.headY = Math.sin(t * 0.5 + r) * 0.16;
+      break;
 
     case "order":
       ((n.armRx = -0.7 + Math.sin(t * 5) * 0.3),
@@ -28030,6 +28045,7 @@ class jv {
       },
       o = mkPerson({
         ...i,
+        model: this.cfg.model,
         scale: 0.93 + Math.random() * 0.12,
         extras: r[e] || [],
       });
@@ -28336,7 +28352,8 @@ const Ke = 1.15,
     "Select the pani",
     "Fill the puri with pani",
     "Place puri on the plate",
-    "Serve when the order is complete",
+    "Pick up the finished plate",
+    "Carry outside and hand over the plate",
   ],
   ta = {
     classic: {
@@ -28618,6 +28635,43 @@ const ry = (s) => Math.max(1, Math.round(s * 5)),
   },
   xy = ([s, t]) => s + Math.random() * (t - s);
 
+// Four benches have two distinct seats each. The short standing line runs
+// parallel to the benches; further guests wait off-screen until space opens.
+const WAITING_SEATS = Array.from({ length: 8 }, (_, i) => ({
+  x: 1.3 * (i + 1),
+  z: -1.7,
+}));
+const WAITING_LINE = Array.from({ length: 3 }, (_, i) => ({
+  x: 1.3 * (i + 9),
+  z: -1.7,
+}));
+const MAX_VISIBLE_GUESTS = 1 + WAITING_SEATS.length + WAITING_LINE.length;
+
+function buildWaitingBenches(scene) {
+  const benches = new Qt();
+  benches.name = "Customer waiting benches";
+  const timber = new qe({ color: "#a36135", roughness: 0.82 });
+  const trim = new qe({ color: "#4b3025", roughness: 0.77 });
+  const plank = (x, y, z, sx, sy, sz, material = timber) => {
+    const mesh = new dt(Jt, material);
+    mesh.position.set(x, y, z);
+    mesh.scale.set(sx, sy, sz);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    benches.add(mesh);
+  };
+  for (let i = 0; i < 4; i++) {
+    const x = 4.425 + i * 3.3;
+    for (const z of [-3.48, -3.78]) plank(x, 0.62, z, 3.05, 0.11, 0.25);
+    for (const y of [1.04, 1.29]) plank(x, y, -4.03, 3.05, 0.12, 0.12);
+    for (const foot of [-1.32, 1.32]) {
+      plank(x + foot, 0.4, -3.58, 0.12, 0.48, 0.72, trim);
+      plank(x + foot, 0.97, -4.03, 0.12, 0.86, 0.12, trim);
+    }
+  }
+  scene.add(benches);
+}
+
 function Mu(s, t, e) {
   let n = ((t - s + Math.PI) % (Math.PI * 2)) - Math.PI;
   return (n < -Math.PI && (n += Math.PI * 2), s + n * Math.min(1, e));
@@ -28634,10 +28688,12 @@ class vy {
       (this.nextId = 1),
       (this.version = 0),
       (this.slots = []),
+      (this.offscreenWaiters = 0),
       (this.onAngry = null),
       (this.onOrder = null),
       (this.onReact = null),
-      (this.paused = !1));
+      (this.paused = !1),
+      (this.seeded = false));
   }
   get queue() {
     return this.list.filter((t) => t.inLine);
@@ -28657,8 +28713,10 @@ class vy {
   orderText(t) {
     return [t.order.bubble, `₹${this.total(t)}`];
   }
-  spawn(t = Ov()) {
+  spawn(t = Ov(), seat = null) {
+    if (!seat && this.queue.length >= MAX_VISIBLE_GUESTS) return !1;
     if (
+      !seat &&
       !this.list.every(
         (i) =>
           Math.hypot(i.group.position.x - vu, i.group.position.z - _u) > 1.8,
@@ -28669,9 +28727,12 @@ class vy {
     return (
       (n.maxPatience = n.patience =
         270 * n.cfg.patience * this.economy.patienceMult),
-      n.group.position.set(vu, ly, _u),
+      n.group.position.set(seat ? seat.x : vu, ly, seat ? seat.z : _u),
       (n.group.rotation.y = -Math.PI / 2),
       (n.anim = "walk"),
+      seat && ((n.state = seat.front ? "arriving" : "queued"),
+        (n.anim = seat.front ? "walk" : "idle"),
+        (n.group.rotation.y = Math.PI)),
       this.scene.add(n.group),
       this.list.push(n),
       this.version++,
@@ -28856,17 +28917,9 @@ class vy {
     ((t.walking = !1), (t.group.rotation.y = Mu(t.group.rotation.y, e, n * 6)));
   }
   computeSlots() {
-    let t = ay,
-      e = null;
-    this.slots = this.queue.map(
-      (n) => (
-        e && (t += e.r + n.r + cy),
-        (e = n),
-        {
-          x: t,
-          z: oy,
-        }
-      ),
+    this.slots = this.queue.map((_, i) =>
+      i === 0 ? { x: ay, z: oy } :
+        WAITING_SEATS[i - 1] || WAITING_LINE[i - 1 - WAITING_SEATS.length]
     );
   }
   updateLine(t, e, n) {
@@ -28903,7 +28956,10 @@ class vy {
     const a = Math.max(0, t.patience / t.maxPatience);
     (t.setMood(a > 0.6 ? "content" : a > 0.3 ? "impatient" : "angry"),
       t.drawMeter(a),
-      t.state === "ordering"
+      (t.seated = !1),
+      t.seated
+        ? (t.anim = "sit")
+        : t.state === "ordering"
         ? (t.anim = "order")
         : t.state === "waiting" || t.mood !== "content"
           ? (t.anim = "wait")
@@ -29002,14 +29058,24 @@ class vy {
     }
   }
   update(t) {
+    if (!this.seeded) {
+      this.seeded = true;
+      // Four guests are already seated when a solo shift opens.
+      for (let i = 0; i < 5; i++) {
+        const seat = i === 0 ? { x: ay, z: oy, front: true } : WAITING_SEATS[i - 1];
+        this.spawn(Ov(), seat);
+      }
+    }
+    // Promote the oldest hidden arrival as soon as a visible place opens.
+    if (this.offscreenWaiters && this.queue.length < MAX_VISIBLE_GUESTS && this.spawn())
+      this.offscreenWaiters--;
     ((this.timer -= t),
       this.timer <= 0 &&
-        (this.queue.length < 1 &&
-        this.list.every((e) => e.state === "leaving")
+        (this.queue.length < MAX_VISIBLE_GUESTS
           ? this.spawn()
-            ? (this.timer = xy(this.economy.cfg.spawn))
+            ? (this.timer = xy([3, 5]))
             : (this.timer = 0.5)
-          : (this.timer = 1)),
+          : ((this.offscreenWaiters += 1), (this.timer = xy([3, 5])))),
       this.computeSlots(),
       this.queue.forEach((e, n) => this.updateLine(e, n, t)));
     for (const e of this.list) e.inLine || this.updateOut(e, t);
@@ -35151,7 +35217,9 @@ function $u(s, t, e) {
 
 const Yu = "./models/";
 
-const NPC_STATE = { ready: false, scene: null, clips: {}, unit: 1 };
+const NPC_STATES = {};
+const NPC_STATE = (NPC_STATES.npc_1 = { ready: false, scene: null, clips: {}, unit: 1 });
+NPC_STATES.npc_2 = { ready: false, scene: null, clips: {}, unit: 1 };
 
 function npcClone(src) {
   const clone = src.clone(true);
@@ -35173,19 +35241,20 @@ function npcClone(src) {
   return clone;
 }
 
-(async () => {
+async function loadNpcModel(name) {
+  const st = NPC_STATES[name];
   try {
-    const g = await new RM().loadAsync(`${Yu}npc_1.glb`);
+    const g = await new RM().loadAsync(`${Yu}${name}.glb`);
     let h = 1;
     g.scene.traverse((o) => {
       if (o.isSkinnedMesh) {
         o.geometry.computeBoundingBox();
         const bb = o.geometry.boundingBox;
-        h = bb.max.y - bb.min.y;
+        h = Math.max(h === 1 ? 0 : h, bb.max.y - bb.min.y);
         o.frustumCulled = false;
       }
     });
-    NPC_STATE.unit = 1.72 / h;
+    st.unit = 1.72 / h;
     for (const c of g.animations) {
       for (const t of c.tracks) {
         if (t.name === "mixamorigHips.position") {
@@ -35197,17 +35266,19 @@ function npcClone(src) {
           }
         }
       }
-      NPC_STATE.clips[c.name] = c;
+      st.clips[c.name] = c;
     }
-    NPC_STATE.scene = g.scene;
-    NPC_STATE.ready = Boolean(NPC_STATE.clips.walk && NPC_STATE.clips.idle && NPC_STATE.clips.eat);
+    st.scene = g.scene;
+    st.ready = Boolean(st.clips.walk && st.clips.idle && st.clips.eat);
   } catch (e) {
-    console.warn("NPC model failed to load, using built-in customers", e);
+    console.warn(`NPC model ${name} failed to load`, e);
   }
-})();
+}
+loadNpcModel("npc_1");
+loadNpcModel("npc_2");
 
 class NpcPerson {
-  constructor({ scale: t = 1, kid: c = !1 }) {
+  constructor({ scale: t = 1, kid: c = !1, st: NPC_STATE }) {
     this.isNpc = !0;
     this.kid = c;
     const root = (this.root = new Qt());
@@ -35222,7 +35293,7 @@ class NpcPerson {
         o.castShadow = !0;
         o.frustumCulled = !1;
         o.material = o.material.clone();
-        this.skin = o.material;
+        if (!this.skin || /body/i.test(o.material.name)) this.skin = o.material;
       }
     });
     this.skinBase = new xt("#ffffff");
@@ -35255,6 +35326,8 @@ class NpcPerson {
       hl.add(this.plate);
     } else root.add(this.plate);
     this.mixer = new NpcMixer(model);
+    this.sitBones = ["mixamorigLeftUpLeg", "mixamorigRightUpLeg", "mixamorigLeftLeg", "mixamorigRightLeg"]
+      .map((name) => model.getObjectByName(name));
     this.act = {};
     for (const n of ["walk", "idle", "eat"]) this.act[n] = this.mixer.clipAction(NPC_STATE.clips[n]);
     this.cur = "idle";
@@ -35276,6 +35349,14 @@ class NpcPerson {
     }
     this.act.walk.timeScale = speedScale;
     this.mixer.update(dt);
+    const sitting = name === "sit";
+    this.model.position.y += ((sitting ? -0.36 : 0) - this.model.position.y) * Math.min(1, dt * 10);
+    if (sitting) {
+      // Pose the loaded NPC's legs after the idle animation has updated its bones.
+      this.sitBones.forEach((bone, index) => {
+        if (bone) bone.rotation.x += index < 2 ? -1.15 : 1.3;
+      });
+    }
   }
   dispose() {
     this.mixer.stopAllAction();
@@ -35283,7 +35364,13 @@ class NpcPerson {
   }
 }
 
-const mkPerson = (o) => (NPC_STATE.ready ? new NpcPerson(o) : new pu(o));
+const NPC_NAMES = ["npc_1", "npc_2"];
+const mkPerson = (o) => {
+  const ok = NPC_NAMES.filter((n) => NPC_STATES[n].ready);
+  if (!ok.length) return new pu(o);
+  const name = o.model && NPC_STATES[o.model].ready ? o.model : ok[Math.floor(Math.random() * ok.length)];
+  return new NpcPerson({ ...o, st: NPC_STATES[name] });
+};
 
 async function l1(s, t = console.warn) {
   let e;
@@ -36485,7 +36572,7 @@ class H1 extends zi {
     this.addHit([0, 0.04, 0], [0.26, 0.1, 0.26]);
   }
   get targetable() {
-    return this.active;
+    return this.active && !this.carried;
   }
   get count() {
     return this.puris.length;
@@ -36550,12 +36637,17 @@ class H1 extends zi {
         action: "Waiting for the customer to reach the stall",
         state: "info",
       };
-    const o = n && e < n.count ? ` · order incomplete (${e}/${n.count})` : "";
+    if (e < n.count)
+      return {
+        ...r,
+        action: `Add ${n.count - e} more puri${n.count - e === 1 ? "" : "s"}`,
+        state: "info",
+      };
     return {
       ...r,
-      action: `STEP 10 · Serve the plate${o}`,
+      action: "Pick up the finished plate",
       state: "ready",
-      run: () => t.servePlate(),
+      run: () => t.carryPlate(),
     };
   }
 }
@@ -36693,6 +36785,7 @@ class K1 {
       (this.inventory = new h1(this.economy)),
       (this.objects = []),
       (this.hand = null),
+      (this.carrying = !1),
       (this.busy = !1),
       (this.selected = null),
       (this.pouring = null),
@@ -36885,7 +36978,17 @@ class K1 {
   }
   updateTutorial() {
     const t = this.arrow;
-    if (((t.visible = !1), !this.tutorial || this.busy)) return;
+    t.visible = !1;
+    if (this.carrying) {
+      const customer = this.customers.front();
+      if (customer) {
+        t.visible = !0;
+        t.position.copy(customer.group.position);
+        t.position.y += 2.85 + 0.06 * Math.sin(this.time * 5);
+      }
+      return;
+    }
+    if (!this.tutorial || this.busy) return;
     const { n: e, spec: n } = this.currentStep(),
       i = this.tutorialTarget(e, n);
     i.o &&
@@ -36966,7 +37069,9 @@ class K1 {
     ((this.pourHeld = !1), this.pouring && this.endPour());
   }
   putBack() {
-    this.hand
+    this.carrying
+      ? this.returnCarriedPlate()
+      : this.hand
       ? this.discardHand()
       : this.plate.active && this.plate.count === 0 && this.returnPlate();
   }
@@ -37017,7 +37122,7 @@ class K1 {
     }
   }
   takePlate() {
-    if (this.plate.active || this.hand) return;
+    if (this.plate.active || this.hand || this.carrying) return;
     if (this.inventory.take("serving", 1) <= 0)
       return this.deny("Out of serving materials — buy more (B)");
     const t = this.plate;
@@ -37070,7 +37175,7 @@ class K1 {
       this.audio.place());
   }
   takePuri(t) {
-    if (this.hand || this.busy || !this.plate.active || this.plate.count >= Vn)
+    if (this.hand || this.busy || this.carrying || !this.plate.active || this.plate.count >= Vn)
       return;
     if (this.inventory.take("puris", 1) <= 0)
       return this.deny("Out of puris — buy more (B)");
@@ -37319,33 +37424,80 @@ class K1 {
   disposePuri(t) {
     (t.dispose(), this.live.delete(t));
   }
+  carryPlate() {
+    const plate = this.plate, customer = this.customers.front();
+    if (this.carrying || this.busy || this.hand || !customer || !plate.active || plate.count < customer.order.count) return;
+    this.carrying = plate.carried = !0;
+    this.busy = !0;
+    this.audio.pick();
+    this.flyGroup(plate.group, {
+      parent: this.camera,
+      pos: new R(0.38, -0.44, -0.65),
+      quat: Ns,
+      scale: 2.15,
+    }, 0.36, 0.11, () => { this.busy = !1; });
+    this.syncVisuals(!0);
+  }
+  returnCarriedPlate() {
+    if (!this.carrying || this.busy) return;
+    this.busy = !0;
+    this.audio.place();
+    this.flyGroup(this.plate.group, {
+      parent: this.root,
+      pos: new R(Ri.x, Ke, Ri.z),
+      quat: Ns,
+      scale: 1,
+    }, 0.38, 0.08, () => {
+      this.carrying = this.plate.carried = !1;
+      this.busy = !1;
+      this.syncVisuals(!0);
+    });
+    this.ui.popup("Plate back on counter", "Pick it up again when ready");
+  }
+  nearCustomer(customer) {
+    return !!customer && Math.hypot(this.camera.position.x - customer.group.position.x,
+      this.camera.position.z - customer.group.position.z) <= 1.55;
+  }
   servePlate() {
     const t = this.plate,
       e = this.customers.front();
-    if (!e || !t.active || t.count === 0) return;
+    if (!this.carrying || this.busy || !e || !this.nearCustomer(e) ||
+        !t.active || t.count < e.order.count) return;
     const n = e.order,
       i = sy(n, t.puris, Math.max(0, e.patience / e.maxPatience)),
       r = this.customers.serve(i);
     if (!r) return;
+    let starPt = null;
+    try {
+      const v = new R(e.group.position.x, e.group.position.y + 2.1, e.group.position.z);
+      e.group.parent && e.group.parent.localToWorld(v);
+      v.project(this.camera);
+      starPt = { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight };
+    } catch {}
     const o = t.puris;
+    this.carrying = !1;
+    this.busy = !0;
     if (
       ((t.puris = []),
       this.flyGroup(
         t.group,
         {
-          parent: this.root,
-          pos: new R(Ri.x, Ke + 0.7, Ri.z + 0.9),
+          parent: e.group,
+          pos: new R(0, 1.1, 0.3),
           quat: Ns,
-          scale: 0.3,
+          scale: 0.85,
         },
         0.55,
         0.1,
         () => {
           (o.forEach((a) => this.disposePuri(a)),
             (t.active = !1),
+            (t.carried = !1),
+            this.root.add(t.group),
             (t.group.visible = !1),
             t.group.position.set(Ri.x, Ke, Ri.z),
             t.group.scale.setScalar(1),
+            (this.busy = !1),
             this.syncVisuals(!0));
         },
       ),
@@ -37365,7 +37517,7 @@ class K1 {
         sale: r,
         order: n,
       }),
-      this.ui.showResult(this.lastResult),
+      this.ui.showResult(this.lastResult, starPt),
       this.ui.setEconomy(this.economy));
   }
   restock(t) {
@@ -37435,7 +37587,9 @@ class K1 {
     const t = this.hand,
       e = this.order,
       n = (e && e.specs[Math.min(this.plate.count, e.count - 1)]) || q1;
-    return this.plate.active
+    return this.carrying
+      ? { n: 11, spec: n }
+      : this.plate.active
       ? t
         ? t.burst
           ? {
@@ -37518,7 +37672,8 @@ class K1 {
       tutorial: this.tutorial,
       selected: this.selected ? es[this.selected] : "None",
       selectedId: this.selected,
-      plate: this.plate.active ? `${this.plate.count}/${Vn}` : "Not taken",
+      plate: this.carrying ? `Carrying ${this.plate.count}/${Vn}` : this.plate.active ? `${this.plate.count}/${Vn}` : "Not taken",
+      carrying: this.carrying,
       stock: this.inventory.list(),
     };
   }
@@ -37624,6 +37779,7 @@ class K1 {
         : null,
       plate: {
         active: this.plate.active,
+        carried: this.carrying,
         puris: this.plate.puris.map((e) => ({
           stage: e.stage,
           level: +e.level.toFixed(2),
@@ -37960,6 +38116,14 @@ class tb {
   interact() {
     if (this.state !== pe.PLAYING) return;
     const t = this.interaction.target;
+    if (this.objects.carrying) {
+      const customer = this.customers.front();
+      if (this.objects.busy) return;
+      if (this.objects.nearCustomer(customer) && (!t || t.kind === "customer" && t.customer === customer))
+        this.objects.servePlate();
+      else this.objects.deny(customer ? "Walk outside to the waiting customer" : "Customer left — Q returns the plate");
+      return;
+    }
     if (t?.kind === "object") {
       this.objects.interact();
       return;
@@ -37972,8 +38136,8 @@ class tb {
       const e = t.customer;
       if (!e.inLine) return;
       e === this.customers.front()
-        ? this.objects.plate.count > 0
-          ? this.objects.servePlate()
+        ? this.objects.plate.count >= e.order.count
+          ? this.ui.popup("Plate is ready", "Pick it up from the counter first")
           : this.ui.popup(
               `Order #${e.id}: ${e.order.lines.join(", ")}`,
               "Prepare it on the serving plate, then serve",
@@ -37998,8 +38162,10 @@ class tb {
     if (t.kind === "customer") {
       const e = t.customer;
       return e === this.customers.front()
-        ? this.objects.plate.count > 0
-          ? `Serve plate · ${this.objects.plate.count}/${e.order.count} puris`
+        ? this.objects.carrying
+          ? { title: e.cfg.label, action: this.objects.nearCustomer(e) ? "Hand over plate" : "Move closer to hand over", state: this.objects.nearCustomer(e) ? "ready" : "info" }
+          : this.objects.plate.count >= e.order.count
+          ? "Pick up the plate at the counter"
           : `${e.cfg.label} #${e.id} · ${e.order.count} puris · ₹${this.customers.total(e)}`
         : e.state === "ordering"
           ? `${e.cfg.label} #${e.id} · placing the order`
@@ -38010,7 +38176,7 @@ class tb {
     return t.kind === "shop" ? "Open upgrades" : `Inspect ${t.name}`;
   }
   updateInteraction() {
-    const t = [...this.stall.hits, ...this.objects.hitMeshes()];
+    const t = this.objects.carrying ? [] : [...this.stall.hits, ...this.objects.hitMeshes()];
     for (const n of this.customers.list)
       n.inLine && (n.group.updateMatrixWorld(!0), t.push(n.hit));
     const e = this.interaction.update(t);
@@ -38018,7 +38184,9 @@ class tb {
       ? this.ui.setHint(this.objects.cardFor(e), this.input.isTouch)
       : (this.objects.clearFocus(),
         this.ui.setHint(
-          e ? this.hintFor(e) : this.objects.idleCard(),
+          e ? this.hintFor(e) : this.objects.carrying
+            ? { action: this.objects.nearCustomer(this.customers.front()) ? "Hand over plate" : "Take plate outside · Q to return", state: this.objects.nearCustomer(this.customers.front()) ? "ready" : "info" }
+            : this.objects.idleCard(),
           this.input.isTouch,
           e?.kind === "customer" && e.customer === this.customers.front(),
         )),
@@ -38080,7 +38248,7 @@ class tb {
       r = n.queue[0];
     i && this.nearStall()
       ? this.ui.setPrompt(
-          `${i.cfg.label} #${i.id} · ${i.order.lines.join(" + ")} · ₹${n.total(i)}`,
+          this.objects.carrying ? "Carry outside and hand over the plate" : `${i.cfg.label} #${i.id} · ${i.order.lines.join(" + ")} · ₹${n.total(i)}`,
           !0,
         )
       : i
@@ -38302,6 +38470,7 @@ const S9_REC = {
 const S9_CT = {
   student: {
     id: "student",
+    model: "npc_1",
     label: "Student",
     tagline: "Cheap, quick and hungry",
     accent: "#7fd6a4",
@@ -38320,6 +38489,7 @@ const S9_CT = {
   },
   office: {
     id: "office",
+    model: "npc_1",
     label: "Office worker",
     tagline: "Lunch break, little time",
     accent: "#9aa7ff",
@@ -38338,6 +38508,7 @@ const S9_CT = {
   },
   shopper: {
     id: "shopper",
+    model: "npc_2",
     label: "Market shopper",
     tagline: "Bags in hand, big appetite",
     accent: "#ffb05a",
@@ -38356,6 +38527,7 @@ const S9_CT = {
   },
   aunty: {
     id: "aunty",
+    model: "npc_2",
     label: "Neighbourhood aunty",
     tagline: "Loves sweet pani, extra chutney",
     accent: "#f08cb6",
@@ -38374,6 +38546,7 @@ const S9_CT = {
   },
   tourist: {
     id: "tourist",
+    model: "npc_2",
     label: "Tourist",
     tagline: "Curious, pays well, loves specials",
     accent: "#5fd0ff",
@@ -38392,6 +38565,7 @@ const S9_CT = {
   },
   critic: {
     id: "critic",
+    model: "npc_1",
     label: "Food critic",
     tagline: "Picky. Makes or breaks reputations",
     accent: "#d9d9d9",
@@ -38410,6 +38584,7 @@ const S9_CT = {
   },
   celeb: {
     id: "celeb",
+    model: "npc_1",
     label: "Local celebrity",
     tagline: "Big spender, big reputation swing",
     accent: "#ffd25a",
@@ -38425,6 +38600,57 @@ const S9_CT = {
     shirt: "#7a1f2b",
     pants: "#15131a",
     area: "foodshop",
+  },
+  mintfan: {
+    id: "mintfan",
+    model: "npc_2",
+    label: "Mint maniac",
+    tagline: "Only cool mint pani, no heat please",
+    accent: "#6fe3b5",
+    patience: 1.1,
+    speed: 1.5,
+    pay: 1.1,
+    radius: 0.3,
+    weight: 18,
+    greet: "Mint pani, extra cool!",
+    happy: "So refreshing!",
+    late: "My mint went warm...",
+    lateMood: "sad",
+    lv: 2,
+  },
+  fitness: {
+    id: "fitness",
+    model: "npc_1",
+    label: "Fitness fan",
+    tagline: "Light order, no chutney, mint pani",
+    accent: "#8fd14f",
+    patience: 0.8,
+    speed: 1.9,
+    pay: 1.05,
+    radius: 0.3,
+    weight: 16,
+    greet: "Light and healthy, please!",
+    happy: "Perfect post-workout snack!",
+    late: "My workout is waiting!",
+    lateMood: "angry",
+    lv: 3,
+  },
+  chaatqueen: {
+    id: "chaatqueen",
+    model: "npc_2",
+    label: "Chaat queen",
+    tagline: "Tangy, loaded and extra spicy",
+    accent: "#ff8a3d",
+    patience: 1.0,
+    speed: 1.4,
+    pay: 1.3,
+    radius: 0.3,
+    weight: 14,
+    greet: "Loaded and tangy, bhaiya!",
+    happy: "Chatpata perfection!",
+    late: "Chaat gone cold...",
+    lateMood: "angry",
+    lv: 5,
   },
 };
 const S9_DECOR = [
@@ -38956,6 +39182,23 @@ const P9 = {
             ...Yi(gr(["mint", "xspicy"]), 1),
           ],
           "mixed",
+        );
+      case "mintfan":
+        return Ls(
+          Yi(rec.includes("cooler") && rr < 0.5 ? "cooler" : "mint", Ps(3, 5)),
+          "plain",
+        );
+      case "fitness":
+        return Ls(
+          Yi(gr(["mint", "classic"]), Ps(2, 3), [wi.noChutney]),
+          "custom",
+        );
+      case "chaatqueen":
+        return Ls(
+          Yi(rec.includes("chaat") ? "chaat" : "xspicy", Ps(3, 5), [
+            wi.extraChutney,
+          ]),
+          "custom",
         );
       case "celeb":
         return Ls(
@@ -40053,7 +40296,7 @@ Object.assign(P9, {
         `<i class="ev ${v.id}">${v.id === "festival" ? "Festival: " + v.data : S9_EV[v.id].name}${v.id === "shortage" ? " · " + SUP[v.data].label : ""} ${Math.ceil(v.left)}s</i>`,
       );
     this.away() &&
-      chips.push('<i class="ev away">Stall paused while you explore</i>');
+      chips.push(`<i class="ev away">${RS.active ? "Stall paused while you restock" : "Stall paused while you explore"}</i>`);
     this.s.buffT > 0 &&
       chips.push(
         `<i class="ev buff">Flyer buzz ${Math.ceil(this.s.buffT)}s</i>`,
@@ -40507,7 +40750,1054 @@ Ov = function () {
 }
 P9.load();
 
-window.__pp = { vy, jv, tb, Ls, ty, wi, ta, es, gy, mkPerson, za, Wo, pe, P9 };
+/* ===== UPGRADE SHOP v2: kitchen automation, signboard, staff helpers ===== */
+const UP2_GROUPS = [
+  ["kitchen", "Kitchen automation", "Machines that speed up or take over a step in making an order. They appear on the Auto Kitchen row to the west of your stall."],
+  ["staff", "Staff helpers", "Hire help. Every tier brings a better, faster helper."],
+  ["look", "Stall look & comfort", "A nicer stall draws more customers and keeps them waiting longer."],
+  ["store", "Kitchen storage", "Bigger containers so you can stock more."],
+];
+Object.assign(UPG, {
+  peeler: {
+    name: "Automated potato peeler",
+    blurb: "A motor-driven drum peeler. It peels and portions potatoes on its own, and makes the peeling on restock trips much quicker.",
+    costs: [180, 420, 800],
+    label: "Potato peeler",
+    val: (l) => (l ? `+1 potato portion every ${[0, 28, 18, 10][l]}s · restock peeling ${[0, 35, 60, 80][l]}% faster` : "Peel by hand"),
+    req: [1, 3, 5],
+  },
+  masher: {
+    name: "Masher machine",
+    blurb: "Mashes the masala in big batches, so each scoop of potato and chickpea goes further.",
+    costs: [220, 480, 880],
+    label: "Masala savings",
+    val: (l) => (l ? `${l * 20}% of potato & chickpea scoops cost nothing` : "No savings"),
+    req: [2, 4, 6],
+  },
+  fryer: {
+    name: "Auto puri fryer",
+    blurb: "A continuous fryer that keeps the puri case topped up with fresh, crisp puris.",
+    costs: [260, 540, 960],
+    label: "Puri frying",
+    val: (l) => (l ? `+1 fresh puri every ${[0, 16, 10, 6][l]}s` : "Buy puris only"),
+    req: [2, 4, 6],
+  },
+  dispenser: {
+    name: "Auto pani dispenser",
+    blurb: "Tap-fed tanks pour pani faster and waste less of the water, mint, tamarind and spices.",
+    costs: [240, 500, 900],
+    label: "Pani dispenser",
+    val: (l) => (l ? `pour ${l * 15}% faster · ${l * 20}% of pani ingredients free` : "Pour by pot"),
+    req: [2, 4, 6],
+  },
+  signboard: {
+    name: "Better signboard",
+    blurb: "A bigger painted board, then a glowing neon sign people can spot from down the street.",
+    costs: [150, 340, 640],
+    label: "Signboard pull",
+    val: (l) => `+${l * 6}% customers · +${l * 4}% patience`,
+    req: [1, 3, 5],
+  },
+  cashier: {
+    name: "Cashier helper",
+    blurb: "A helper who collects the cash tray for you. Better cashiers collect more often.",
+    costs: [200, 430, 780],
+    label: "Cash tray",
+    val: (l) => (l ? `collected every ${[0, 20, 10, 5][l]}s` : "Collect by hand"),
+    req: [2, 4, 6],
+  },
+  server: {
+    name: "Serving helper",
+    blurb: "If a customer has waited too long, your helper serves the plate. Uses a serving set and puris from stock.",
+    costs: [320, 700, 1300],
+    label: "Helper serves",
+    val: (l) => (l ? `after ${[0, 45, 30, 18][l]}s wait · about ${[0, 3, 4, 5][l]} stars` : "You serve everyone"),
+    req: [3, 5, 7],
+  },
+});
+{
+  const grp = { peeler: "kitchen", masher: "kitchen", fryer: "kitchen", dispenser: "kitchen", cashier: "staff", server: "staff", containers: "store", puriStore: "store", pani: "store" };
+  for (const k in UPG) UPG[k].grp = grp[k] || "look";
+}
+
+const UP2 = {
+  acc: { peeler: 0, fryer: 0, cashier: 0 },
+  wait: 0,
+  fid: null,
+  told: {},
+  anim: [],
+  t: 0,
+  last: 0,
+  root: null,
+  sig: "",
+  cols: [],
+  L(k) {
+    return P9.ready ? P9.up(k) : 0;
+  },
+  peelK() {
+    return [1, 0.65, 0.4, 0.2][this.L("peeler")] ?? 0.2;
+  },
+  tellOnce(g, key, a, b) {
+    if (this.told[key]) return;
+    this.told[key] = 1;
+    g.ui.popup(a, b);
+  },
+  make(g, id, title) {
+    const e = g.economy;
+    if (e.stock[id] >= e.cap(id)) return;
+    e.stock[id] += 1;
+    g.objects.inventory.version++;
+    g.objects.syncVisuals(true);
+    e.save();
+    this.tellOnce(g, id, title, "It keeps working while you serve");
+  },
+  tick(g) {
+    const now = performance.now(),
+      dt = Math.min(0.1, (now - (this.last || now)) / 1e3);
+    this.last = now;
+    this.t += dt;
+    for (const f of this.anim) f(this.t, dt);
+    if (!P9.ready || g.state !== pe.PLAYING || P9.away()) return;
+    const e = g.economy,
+      L = (k) => e.up[k] | 0,
+      a = this.acc;
+    const pi = [0, 28, 18, 10][L("peeler")];
+    if (pi && (a.peeler += dt) >= pi) ((a.peeler = 0), this.make(g, "potato", "Auto peeler: +1 potato portion"));
+    const fi = [0, 16, 10, 6][L("fryer")];
+    if (fi && (a.fryer += dt) >= fi) ((a.fryer = 0), this.make(g, "puris", "Auto fryer: +1 fresh puri"));
+    const ci = [0, 20, 10, 5][L("cashier")];
+    if (ci && (a.cashier += dt) >= ci) {
+      a.cashier = 0;
+      const n = e.pending;
+      if (n > 0) {
+        g.objects.collectCash();
+        g.ui.setEconomy(e);
+        g.ui.popup("Cashier collected the cash tray", `+₹${n}`);
+      }
+    }
+    this.helper(g, dt, L("server"));
+  },
+  helper(g, dt, sl) {
+    const c = g.customers.front(),
+      o = g.objects;
+    if (!sl || !c || c.human || !c.order || o.tutorial) {
+      this.wait = 0;
+      this.fid = null;
+      return;
+    }
+    if (this.fid !== c.id) ((this.fid = c.id), (this.wait = 0));
+    this.wait += dt;
+    if (this.wait < [0, 45, 30, 18][sl]) return;
+    if (o.carrying || o.busy || o.hand || (o.plate && o.plate.active)) return;
+    const e = g.economy,
+      n = c.order.count;
+    if (e.stock.serving < 1 || e.stock.puris < n) {
+      this.wait -= 8;
+      g.ui.popup("Helper needs stock", "Buy puris or serving sets (B)", true);
+      return;
+    }
+    e.use("serving", 1);
+    e.use("puris", n);
+    g.objects.inventory.version++;
+    const r = g.customers.serve({ satisfaction: [0, 0.6, 0.78, 0.92][sl] });
+    this.wait = 0;
+    this.fid = null;
+    if (!r) return;
+    o.stats.served++;
+    g.audio.sale(r.tip);
+    g.ui.setEconomy(e);
+    g.ui.popup("Your helper served a customer", `+₹${r.total}`);
+  },
+
+  refresh(g) {
+    const sc = g.sm.scene,
+      L = (k) => g.economy.up[k] | 0,
+      sig = ["peeler", "masher", "fryer", "dispenser", "cashier", "server"].map(L).join(",");
+    if (sig === this.sig) return;
+    this.sig = sig;
+    if (this.root) sc.remove(this.root);
+    for (const c of this.cols) {
+      const i = g.colliders.indexOf(c);
+      i >= 0 && g.colliders.splice(i, 1);
+    }
+    this.cols = [];
+    this.anim = [];
+    const root = new Qt();
+    this.root = root;
+    const box = new sn(1, 1, 1),
+      cyl = new we(1, 1, 1, 18),
+      sph = new $e(1, 14, 10),
+      mesh = (geo, mat, p, s = [1, 1, 1], r = [0, 0, 0], par = root) => {
+        const m = new dt(geo, mat);
+        m.position.set(...p);
+        m.scale.set(...s);
+        m.rotation.set(...r);
+        m.castShadow = m.receiveShadow = true;
+        par.add(m);
+        return m;
+      },
+      steel = I("#c4c8cc", { rough: 0.3, metal: 0.8 }),
+      copper = I("#c9772e", { rough: 0.3, metal: 0.8 }),
+      gold = I("#ffd34a", { rough: 0.3, metal: 0.8, emissive: "#8a6a00", emissiveIntensity: 0.4 }),
+      dark = I("#2b2622", { rough: 0.8 }),
+      white = I("#e9e4d8", { rough: 0.5 }),
+      tier = [null, steel, copper, gold],
+      glow = (c, i = 2) => I(c, { emissive: c, emissiveIntensity: i }),
+      glass = I("#bfe6f2", { rough: 0.1, transparent: true, opacity: 0.28 }),
+      blink = (m, speed, phase = 0) => this.anim.push((t) => (m.material.emissiveIntensity = 0.6 + 1.6 * (0.5 + 0.5 * Math.sin(t * speed + phase))));
+
+    const lv = { peeler: L("peeler"), masher: L("masher"), fryer: L("fryer"), dispenser: L("dispenser") };
+    if (lv.peeler + lv.masher + lv.fryer + lv.dispenser > 0) {
+      const row = new Qt();
+      row.position.set(-11, 0.16, -5.6);
+      root.add(row);
+      mesh(box, white, [0, 0.9, 0], [7.4, 0.08, 1.0], [0, 0, 0], row);
+      mesh(box, dark, [0, 0.45, -0.05], [7.2, 0.8, 0.8], [0, 0, 0], row);
+      mesh(box, steel, [0, 0.03, 0.4], [7.4, 0.06, 0.12], [0, 0, 0], row);
+      for (const x of [-3.5, 3.5]) mesh(box, dark, [x, 2.0, -0.45], [0.1, 2.2, 0.1], [0, 0, 0], row);
+      mesh(box, dark, [0, 3.05, -0.45], [7.4, 0.1, 0.1], [0, 0, 0], row);
+      const sg = new ln({ map: Ry({ text: "AUTO KITCHEN", sub: "Peel · Mash · Fry · Pour", bg: "#14202a", fg: "#ffd23f", border: "#7bd0e8", w: 1024, h: 220 }), roughness: 0.6 });
+      const board = new dt(new _n(5.2, 1.0), sg);
+      board.position.set(0, 3.5, -0.4);
+      row.add(board);
+      const rc = { minX: -11 - 3.7, maxX: -11 + 3.7, minZ: -5.6 - 0.6, maxZ: -5.6 + 0.6 };
+      g.colliders.push(rc);
+      this.cols.push(rc);
+      const top = 0.94,
+        slot = (x) => {
+          const m = new Qt();
+          m.position.set(x, top, 0);
+          row.add(m);
+          return m;
+        };
+
+      if (lv.peeler) {
+        const l = lv.peeler,
+          m = slot(-2.7),
+          body = tier[l];
+        mesh(box, dark, [0, 0.1, 0], [1.0, 0.2, 0.7], [0, 0, 0], m);
+        for (const x of [-0.42, 0.42]) mesh(box, body, [x, 0.5, 0], [0.07, 0.6, 0.62], [0, 0, 0], m);
+        const pv = new Qt();
+        pv.position.set(0, 0.55, 0);
+        m.add(pv);
+        mesh(cyl, body, [0, 0, 0], [0.27, 0.8, 0.27], [0, 0, Math.PI / 2], pv);
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          mesh(box, dark, [0, Math.cos(a) * 0.28, Math.sin(a) * 0.28], [0.82, 0.04, 0.05], [a, 0, 0], pv);
+        }
+        this.anim.push((t, d) => (pv.rotation.x += d * (1.5 + l)));
+        mesh(box, body, [0, 1.0, -0.05], [0.55, 0.22, 0.4], [0.25, 0, 0], m);
+        mesh(box, steel, [0, 0.28, 0.42], [0.7, 0.05, 0.3], [0, 0, 0], m);
+        for (let i = 0; i < 2 + l * 2; i++) mesh(sph, I(i % 2 ? "#e8c75c" : "#d9b24a", { rough: 0.8 }), [-0.28 + (i % 4) * 0.19, 0.38, 0.38 + 0.08 * Math.floor(i / 4)], [0.09, 0.07, 0.08], [0, 0, 0], m);
+        blink(mesh(sph, glow("#36e06a"), [0.36, 0.2, 0.37], [0.045, 0.045, 0.045], [0, 0, 0], m), 4);
+      }
+
+      if (lv.masher) {
+        const l = lv.masher,
+          m = slot(-0.9);
+        mesh(box, l === 1 ? I("#b3382a", { rough: 0.5 }) : tier[l], [0, 0.42, 0], [0.8, 0.84, 0.6], [0, 0, 0], m);
+        mesh(box, dark, [0, 0.55, 0.31], [0.5, 0.26, 0.02], [0, 0, 0], m);
+        for (let i = 0; i < l; i++) mesh(sph, glow(["#ffd34a", "#36e06a", "#ff6a3a"][i], 1.4), [-0.14 + i * 0.14, 0.55, 0.33], [0.04, 0.04, 0.04], [0, 0, 0], m);
+        l >= 3 && mesh(box, gold, [0, 0.84, 0.3], [0.82, 0.04, 0.03], [0, 0, 0], m);
+        mesh(cyl, steel, [0, 0.9, 0], [0.3, 0.14, 0.3], [0, 0, 0], m);
+        mesh(cyl, I("#d9b24a", { rough: 0.9 }), [0, 0.93, 0], [0.25, 0.1, 0.25], [0, 0, 0], m);
+        const pst = new Qt();
+        m.add(pst);
+        mesh(cyl, steel, [0, 0.3, 0], [0.04, 0.6, 0.04], [0, 0, 0], pst);
+        mesh(cyl, tier[l] === steel ? gold : steel, [0, 0, 0], [0.18, 0.06, 0.18], [0, 0, 0], pst);
+        this.anim.push((t) => (pst.position.y = 1.2 + 0.1 * Math.sin(t * (2.5 + l))));
+      }
+
+      if (lv.fryer) {
+        const l = lv.fryer,
+          m = slot(0.9);
+        mesh(box, dark, [0, 0.3, 0], [0.95, 0.6, 0.72], [0, 0, 0], m);
+        mesh(box, tier[l], [0, 0.62, 0], [1.0, 0.05, 0.77], [0, 0, 0], m);
+        const oil = I("#d98a1f", { rough: 0.3, emissive: "#ff7a10", emissiveIntensity: 1.2 });
+        mesh(cyl, oil, [0, 0.65, 0], [0.36, 0.03, 0.3], [0, 0, 0], m);
+        const bk = new Qt();
+        bk.position.set(0, 0.8, 0);
+        m.add(bk);
+        mesh(box, steel, [0, 0, 0], [0.5, 0.02, 0.4], [0, 0, 0], bk);
+        mesh(box, steel, [0, 0.12, 0.2], [0.5, 0.24, 0.015], [0, 0, 0], bk);
+        mesh(box, steel, [0, 0.12, -0.2], [0.5, 0.24, 0.015], [0, 0, 0], bk);
+        for (let i = 0; i < 6; i++) mesh(sph, I("#d19a45", { rough: 0.85 }), [-0.17 + (i % 3) * 0.17, 0.08, -0.08 + Math.floor(i / 3) * 0.16], [0.08, 0.08, 0.08], [0, 0, 0], bk);
+        mesh(cyl, steel, [0.48, 0.5, 0.35], [0.02, 0.5, 0.02], [0, 0, 0], m);
+        this.anim.push((t) => (bk.position.y = 0.76 + 0.05 * Math.sin(t * 2.2)));
+        if (l >= 2) {
+          mesh(box, tier[l], [0, 1.55, -0.1], [1.1, 0.08, 0.6], [0, 0, 0], m);
+          mesh(cyl, steel, [0, 1.85, -0.1], [0.14, 0.6, 0.14], [0, 0, 0], m);
+          mesh(box, glow("#fff1d6", 1.6), [0, 1.5, 0.15], [0.9, 0.04, 0.08], [0, 0, 0], m);
+        }
+        if (l >= 3) {
+          mesh(box, glass, [0.78, 0.3, 0.2], [0.5, 0.5, 0.5], [0, 0, 0], m);
+          for (let i = 0; i < 8; i++) mesh(sph, I("#d19a45", { rough: 0.85 }), [0.62 + (i % 3) * 0.14, 0.12 + 0.12 * Math.floor(i / 3), 0.12 + 0.1 * (i % 2)], [0.08, 0.08, 0.08], [0, 0, 0], m);
+        }
+      }
+
+      if (lv.dispenser) {
+        const l = lv.dispenser,
+          m = slot(2.7),
+          n = l + 1,
+          liq = ["#6ec6e8", "#6fae4a", "#c2561e", "#8b5a2b"];
+        mesh(box, dark, [0, 0.15, 0], [1.15, 0.3, 0.62], [0, 0, 0], m);
+        mesh(box, tier[l], [0, 0.31, 0.31], [1.15, 0.03, 0.03], [0, 0, 0], m);
+        for (let i = 0; i < n; i++) {
+          const x = (i - (n - 1) / 2) * 0.27;
+          mesh(cyl, glass, [x, 0.75, 0], [0.11, 0.9, 0.11], [0, 0, 0], m);
+          mesh(cyl, I(liq[i], { rough: 0.2, transparent: true, opacity: 0.85 }), [x, 0.64, 0], [0.09, 0.66, 0.09], [0, 0, 0], m);
+          mesh(sph, tier[l], [x, 1.22, 0], [0.07, 0.05, 0.07], [0, 0, 0], m);
+          mesh(cyl, steel, [x, 0.42, 0.16], [0.02, 0.1, 0.02], [Math.PI / 2, 0, 0], m);
+          const dr = mesh(sph, I(liq[i], { rough: 0.2 }), [x, 0.36, 0.2], [0.02, 0.03, 0.02], [0, 0, 0], m);
+          this.anim.push((t) => (dr.position.y = 0.38 - 0.22 * ((t * 0.8 + i * 0.3) % 1)));
+        }
+        l >= 3 && mesh(box, gold, [0, 1.28, 0], [1.2, 0.04, 0.2], [0, 0, 0], m);
+        blink(mesh(sph, glow("#4ad0ff"), [0.5, 0.2, 0.32], [0.04, 0.04, 0.04], [0, 0, 0], m), 3, 1);
+      }
+    }
+
+    const mkStaff = (shirt, x, z, ry, label) => {
+      const pp = new pu({ shirt, pants: "#33415c", skinCol: "#a9713a", hairCol: "#14100d", scale: 1 });
+      pp.root.position.set(x, 0.16, z);
+      pp.root.rotation.y = ry;
+      root.add(pp.root);
+      const tag = new dt(new _n(0.9, 0.22), new ln({ map: Ry({ text: label, sub: "", bg: "#1b0f0a", fg: "#ffd23f", border: "#ffd23f", w: 256, h: 64 }), roughness: 0.7 }));
+      tag.position.set(x, 2.15, z);
+      tag.rotation.y = ry;
+      root.add(tag);
+      this.anim.push((t) => (pp.root.position.y = 0.16 + 0.015 * Math.abs(Math.sin(t * 1.4 + x))));
+    };
+    const cl = L("cashier"),
+      sv = L("server");
+    cl && mkStaff(["", "#3f8f5a", "#2f6fb0", "#c9a227"][cl], 2.1, -2.6, 0, `CASHIER ${"★".repeat(cl)}`);
+    sv && mkStaff(["", "#c0562a", "#8a3ab9", "#c9a227"][sv], -2.1, -2.6, 0, `HELPER ${"★".repeat(sv)}`);
+    sc.add(root);
+  },
+};
+window.__pani = { P9, UP2 };
+
+{
+  const h = (C, n, f) => {
+    const o = C.prototype[n];
+    C.prototype[n] = function (...a) {
+      return f.call(this, o, ...a);
+    };
+  };
+  h(Sv, "use", function (o, id, n) {
+    const u = this.up;
+    let p = 0;
+    if (id === "potato" || id === "chana") p = 0.2 * (u.masher | 0);
+    else if (id === "water" || id === "mintLeaves" || id === "tamarind" || id === "spices") p = 0.2 * (u.dispenser | 0);
+    if (p && this.stock[id] > 0 && Math.random() < p) return Math.min(n, this.stock[id]);
+    return o.call(this, id, n);
+  });
+  h(P1, "pour", function (o, t, e) {
+    return o.call(this, t, e * (1 + 0.15 * UP2.L("dispenser")));
+  });
+  h(tb, "tick", function (o) {
+    o.call(this);
+    UP2.tick(this);
+  });
+  h(tb, "applyUpgrades", function (o) {
+    o.call(this);
+    UP2.refresh(this);
+  });
+  h(tb, "init", async function (o) {
+    await o.call(this);
+    UP2.refresh(this);
+  });
+  const spawnK = P9.spawnK,
+    patK = P9.patK;
+  P9.spawnK = function () {
+    return spawnK.call(this) / (1 + 0.06 * this.up("signboard"));
+  };
+  P9.patK = function () {
+    return patK.call(this) + 0.04 * this.up("signboard");
+  };
+  h(AM, "applyUpgrades", function (o, u) {
+    o.call(this, u);
+    const lvl = u.signboard | 0;
+    if (this._sb) {
+      this._sb.parent && this._sb.parent.remove(this._sb);
+      this._sb = null;
+    }
+    if (lvl < 1) return;
+    const gp = new Qt(),
+      box = new sn(1, 1, 1),
+      cyl = new we(1, 1, 1, 12),
+      mk = (geo, mat, p, s) => {
+        const m = new dt(geo, mat);
+        m.position.set(...p);
+        m.scale.set(...s);
+        m.castShadow = true;
+        gp.add(m);
+        return m;
+      },
+      wood = I("#3a2418", { rough: 0.8 }),
+      gold = I("#ffd34a", { rough: 0.3, metal: 0.8, emissive: "#8a6a00", emissiveIntensity: 0.4 }),
+      txt = [null, ["PANI PURI", "Best on the street", "#7a1410", "#ffe9a8"], ["PANI PURI KING", "Fresh · Spicy · Famous", "#14202a", "#ffd23f"], ["★ PANI PURI KING ★", "Open all day · All night", "#0e0a1a", "#ff9ae8"]][lvl];
+    mk(cyl, wood, [-1.5, 4.5, -0.1], [0.05, 1.4, 0.05]);
+    mk(cyl, wood, [1.5, 4.5, -0.1], [0.05, 1.4, 0.05]);
+    mk(box, lvl >= 3 ? gold : wood, [0, 5.0, -0.1], [3.4, 0.9, 0.08]);
+    const map = Ry({ text: txt[0], sub: txt[1], bg: txt[2], fg: txt[3], border: txt[3], w: 1024, h: 260 }),
+      face = new dt(
+        new _n(3.25, 0.8),
+        new ln({ map, roughness: 0.6, emissive: new xt("#ffffff"), emissiveMap: map, emissiveIntensity: lvl >= 2 ? 0.9 : 0.15 }),
+      );
+    face.position.set(0, 5.0, -0.16);
+    face.rotation.y = Math.PI;
+    gp.add(face);
+    if (lvl >= 2) {
+      const neon = I("#ff3d9a", { emissive: "#ff3d9a", emissiveIntensity: 2.5 }),
+        cyan = I("#35e0ff", { emissive: "#35e0ff", emissiveIntensity: 2.5 });
+      mk(box, neon, [0, 5.47, -0.17], [3.4, 0.04, 0.03]);
+      mk(box, cyan, [0, 4.53, -0.17], [3.4, 0.04, 0.03]);
+      mk(box, neon, [-1.7, 5.0, -0.17], [0.04, 0.94, 0.03]);
+      mk(box, cyan, [1.7, 5.0, -0.17], [0.04, 0.94, 0.03]);
+    }
+    if (lvl >= 3) {
+      const bulb = I("#fff0c0", { emissive: "#ffb860", emissiveIntensity: 3 });
+      for (let i = 0; i < 12; i++) mk(new $e(1, 8, 6), bulb, [-1.65 + i * 0.3, 5.62, -0.17], [0.05, 0.05, 0.05]);
+    }
+    this.group.add(gp);
+    this._sb = gp;
+  });
+}
+
+
+/* ===== RESTOCK TRIP: stock over -> Big Bazaar -> back to stall -> peel potatoes -> day ends ===== */
+const RS_POTATOES = 5;
+const RS_PEEL_TIME = 1.9;
+const RS_CY = 1.08;
+const RS = {
+  phase: "idle",
+  active: false,
+  g: null,
+  hold: false,
+  outT: 0,
+  last: 0,
+  t: 0,
+  storePos: { x: -14, z: 6.7 },
+  stationPos: { x: -5.6, z: -5.2 },
+  storeStand: null,
+  stationStand: null,
+  hudKey: "",
+  tweens: [],
+  ribbons: [],
+  ribbonT: 0,
+  strokeSnd: -1,
+  finishT: 0,
+  camBlend: 0,
+
+  attach(g) {
+    this.g = g;
+    this.storeStand = { x: this.storePos.x, z: this.storePos.z - 2.2 };
+    this.stationStand = { x: this.stationPos.x, z: this.stationPos.z + 1.45 };
+    this.buildStore();
+    this.buildStation();
+    this.buildBeacons();
+    this.buildHud();
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "KeyE") this.hold = true;
+    });
+    window.addEventListener("keyup", (e) => {
+      if (e.code === "KeyE") this.hold = false;
+    });
+    window.addEventListener("blur", () => (this.hold = false));
+  },
+
+  box(g, m, x, y, z, w, h, d, rot) {
+    const b = new dt(new sn(w, h, d), m);
+    b.position.set(x, y, z);
+    if (rot) b.rotation.set(rot[0], rot[1], rot[2]);
+    b.castShadow = b.receiveShadow = true;
+    g.add(b);
+    return b;
+  },
+  cyl(g, m, x, y, z, rt, rb, h, seg = 14) {
+    const b = new dt(new we(rt, rb, h, seg), m);
+    b.position.set(x, y, z);
+    b.castShadow = b.receiveShadow = true;
+    g.add(b);
+    return b;
+  },
+  ball(g, m, x, y, z, r, sc) {
+    const b = new dt(new $e(r, 12, 9), m);
+    b.position.set(x, y, z);
+    if (sc) b.scale.set(sc[0], sc[1], sc[2]);
+    b.castShadow = true;
+    g.add(b);
+    return b;
+  },
+
+  buildStore() {
+    const g = new Qt();
+    g.name = "Big Bazaar";
+    const wood = I("#8a5a32"),
+      dark = I("#4b3025"),
+      top = I("#c9a063"),
+      back = I("#6b4a2e"),
+      steel = I("#b8bcc0", { rough: 0.4, metal: 0.6 });
+    this.box(g, wood, 0, 0.5, 0.35, 3.4, 1, 0.9);
+    this.box(g, top, 0, 1.03, 0.35, 3.6, 0.08, 1.05);
+    this.box(g, back, 0, 1.4, -0.85, 3.8, 2.8, 0.12);
+    const cols = ["#d63a1f", "#f2b632", "#2a8a4a", "#e07a1f", "#7a4a22", "#fff1d6"];
+    [1.25, 1.8, 2.35].forEach((y, row) => {
+      this.box(g, wood, 0, y, -0.6, 3.6, 0.06, 0.5);
+      for (let i = 0; i < 10; i++)
+        this.box(g, I(cols[(i + row * 2) % 6]), -1.6 + i * 0.355, y + 0.14 + (i % 3) * 0.025, -0.6, 0.22, 0.22 + (i % 3) * 0.05, 0.2);
+    });
+    for (const x of [-1.85, 1.85])
+      for (const z of [-0.78, 0.98]) this.cyl(g, dark, x, 1.5, z, 0.05, 0.05, 3);
+    const aw = this.box(g, I("#ffffff", { rough: 0.9, map: Xo("#2a8a4a", "#fff1d6", 10) }), 0, 3.0, 0.1, 4.3, 0.09, 2.5, [0.14, 0, 0]);
+    this.box(g, I("#ffffff", { rough: 0.9, map: Xo("#2a8a4a", "#fff1d6", 10) }), 0, 2.78, 1.3, 4.3, 0.34, 0.06);
+    const sign = s9Sign("BIG BAZAAR", "Puris · Potatoes · Pani supplies", 3.4, 0.85, "#1f5a3a", "#ffe9b0");
+    sign.position.set(0, 3.62, 0.15);
+    g.add(sign);
+    const bulbM = s9Glow("#ffd48a", 1.6);
+    for (let i = 0; i < 7; i++) this.ball(g, bulbM, -1.95 + i * 0.65, 2.55, 1.32, 0.06);
+    const crate = I("#a9733a"),
+      veg = [["#b88a4a", "potato"], ["#c46a8a", "onion"], ["#d63a1f", "tomato"], ["#d19a45", "puri"]];
+    [[-2.45, 0.3, 0.55], [2.45, 0.3, 0.55], [-2.45, 0.3, -0.25], [2.45, 0.3, -0.25]].forEach(([x, y, z], c) => {
+      this.box(g, crate, x, y, z, 0.8, 0.52, 0.65);
+      const m = I(veg[c % 4][0], { rough: 0.8 });
+      for (let a = 0; a < 3; a++)
+        for (let b = 0; b < 3; b++) this.ball(g, m, x - 0.24 + a * 0.24, y + 0.32, z - 0.2 + b * 0.2, 0.1, [1.1, 0.8, 0.95]);
+    });
+    this.ball(g, steel, 0.9, 1.19, 0.45, 0.11, [1, 0.6, 1]);
+    const keeper = new Qt();
+    this.cyl(keeper, I("#2f6f4f"), 0, 0.6, 0, 0.2, 0.26, 0.9);
+    this.ball(keeper, I("#c68b5a"), 0, 1.2, 0, 0.17);
+    this.cyl(keeper, I("#f2e6c9"), 0, 1.38, 0, 0.17, 0.2, 0.14);
+    keeper.position.set(-0.4, 0.05, -0.4);
+    g.add(keeper);
+    this.keeper = keeper;
+    g.position.set(this.storePos.x, 0.16, this.storePos.z);
+    g.rotation.y = Math.PI;
+    this.g.sm.scene.add(g);
+    this.store = g;
+    const { x, z } = this.storePos;
+    this.g.colliders.push({ minX: x - 2.0, maxX: x + 2.0, minZ: z - 0.65, maxZ: z + 1.1 });
+  },
+
+  buildStation() {
+    const g = new Qt();
+    g.name = "Peeling table";
+    const wood = I("#a36135"),
+      dark = I("#4b3025"),
+      board = I("#d9b27a"),
+      steel = I("#aab0b5", { rough: 0.35, metal: 0.7 });
+    this.box(g, wood, 0, 0.92, 0, 2.2, 0.08, 1.1);
+    for (const x of [-1, 1])
+      for (const z of [-0.45, 0.45]) this.box(g, dark, x, 0.45, z, 0.09, 0.9, 0.09);
+    this.box(g, dark, 0, 0.2, 0, 2.0, 0.05, 0.9);
+    this.box(g, board, 0, 0.975, 0.1, 0.95, 0.035, 0.62);
+    this.bowls = [];
+    for (const x of [-0.78, 0.78]) {
+      const bowl = new Qt();
+      const b = new dt(new we(0.27, 0.17, 0.15, 18, 1, true), I("#aab0b5", { rough: 0.35, metal: 0.7, side: Ie }));
+      b.position.y = 0.075;
+      b.castShadow = true;
+      bowl.add(b);
+      const bot = new dt(new Bi(0.17, 16), I("#6e7479", { rough: 0.5, metal: 0.5 }));
+      bot.rotation.x = -Math.PI / 2;
+      bot.position.y = 0.01;
+      bowl.add(bot);
+      bowl.position.set(x, 0.96, 0.1);
+      g.add(bowl);
+      this.bowls.push(bowl);
+    }
+    this.cyl(g, I("#6b4a2e"), 0.55, 0.92, 0.4, 0.2, 0.2, 0.03);
+    this.station = g;
+    g.position.set(this.stationPos.x, 0.16, this.stationPos.z);
+    this.g.sm.scene.add(g);
+    const { x, z } = this.stationPos;
+    this.g.colliders.push({ minX: x - 1.15, maxX: x + 1.15, minZ: z - 0.6, maxZ: z + 0.6 });
+
+    this.potGeo = new $e(0.1, 18, 12);
+    this.ribbonGeo = new mi(0.032, 0.0045, 4, 14, 4.2);
+    this.ribbonMat = I("#9a6b36", { rough: 0.9 });
+    const peeler = new Qt();
+    this.box(peeler, I("#c0392b"), 0, 0, 0.09, 0.022, 0.022, 0.13);
+    this.box(peeler, steel, 0, 0, -0.005, 0.05, 0.008, 0.02);
+    this.box(peeler, steel, 0, 0, 0.025, 0.008, 0.01, 0.05);
+    peeler.visible = false;
+    g.add(peeler);
+    this.peeler = peeler;
+    this.cur = null;
+    this.left = [];
+    this.right = [];
+  },
+
+  buildBeacons() {
+    const mk = (color) => {
+      const g = new Qt();
+      const pillar = new dt(
+        new we(0.38, 0.38, 14, 20, 1, true),
+        new qe({ color, transparent: true, opacity: 0.2, depthWrite: false, side: Ie }),
+      );
+      pillar.position.y = 7;
+      const ring = new dt(
+        new mi(0.7, 0.05, 8, 32),
+        new qe({ color, transparent: true, opacity: 0.8 }),
+      );
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.2;
+      const arrow = new dt(new gl(0.35, 0.7, 4), new qe({ color }));
+      arrow.rotation.x = Math.PI;
+      arrow.position.y = 4.4;
+      g.add(pillar, ring, arrow);
+      g.userData = { ring, arrow };
+      g.visible = false;
+      this.g.sm.scene.add(g);
+      return g;
+    };
+    this.storeBeacon = mk("#ffb347");
+    this.stationBeacon = mk("#8fe05a");
+    this.storeBeacon.position.set(this.storeStand.x, 0.16, this.storeStand.z);
+    this.stationBeacon.position.set(this.stationStand.x, 0.16, this.stationStand.z);
+  },
+
+  buildHud() {
+    const el = document.createElement("div");
+    el.id = "rs-hud";
+    el.className = "hidden";
+    el.setAttribute("data-testid", "restock-hud");
+    el.innerHTML =
+      '<div class="rs-top" data-testid="restock-objective"><span class="rs-arrow" id="rs-arrow"></span><div class="rs-text"><b id="rs-title"></b><small id="rs-sub"></small></div><em id="rs-dist" data-testid="restock-distance"></em></div>' +
+      '<div class="rs-peel hidden" id="rs-peel" data-testid="peel-panel"><div class="rs-peel-label" id="rs-peel-label" data-testid="peel-label"></div><div class="rs-bar"><i id="rs-bar-fill" data-testid="peel-progress-fill"></i></div><div class="rs-dots" id="rs-dots" data-testid="peel-dots"></div></div>';
+    document.body.appendChild(el);
+    this.hudEl = el;
+  },
+
+  outList() {
+    const e = this.g.economy;
+    return Object.keys(SUP).filter((k) => e.stock[k] <= 0);
+  },
+  dist(p) {
+    const q = this.g.player.position;
+    return Math.hypot(q.x - p.x, q.z - p.z);
+  },
+  nearStore() {
+    return this.dist(this.storeStand) < 3.4;
+  },
+
+  start() {
+    const g = this.g;
+    this.active = true;
+    this.phase = "store";
+    this.hold = false;
+    try {
+      g.objects.collectCash();
+    } catch {}
+    const e = g.economy;
+    if (e.money < 150) {
+      const d = 150 - e.money;
+      e.money += d;
+      e.save();
+      g.ui.popup("Store credit from Big Bazaar", `+₹${d} advance to restock`);
+    }
+    g.ui.setEconomy(e);
+    g.audio.bell();
+    g.ui.popup("Stock is over!", "Walk to Big Bazaar and restock", true);
+    this.storeBeacon.visible = true;
+    this.stationBeacon.visible = false;
+  },
+
+  toStation() {
+    this.phase = "toStall";
+    this.storeBeacon.visible = false;
+    this.stationBeacon.visible = true;
+    this.g.audio.upgrade();
+    this.g.ui.popup("Stocked up!", "Head back to your stall and peel potatoes");
+  },
+
+  beginPeel() {
+    this.phase = "peel";
+    this.stationBeacon.visible = false;
+    this.camBlend = 0;
+    this.prog = 0;
+    this.done = 0;
+    this.busy = false;
+    this.setupPotatoes();
+    this.peeler.visible = true;
+    this.g.ui.popup("Time to peel!", "Hold E to peel each potato");
+  },
+
+  newPotato() {
+    const m = new dt(this.potGeo, new ln({ color: "#a87b45", roughness: 0.9 }));
+    m.scale.set(1.2, 0.86, 0.95);
+    m.castShadow = true;
+    m.userData.skin = new xt("#a87b45");
+    m.userData.flesh = new xt("#f1dc9a");
+    this.station.add(m);
+    return m;
+  },
+
+  setupPotatoes() {
+    for (const m of [...this.left, ...this.right, this.cur].filter(Boolean)) this.station.remove(m);
+    this.left = [];
+    this.right = [];
+    this.cur = null;
+    const slots = [[-0.09, 0.08, -0.06], [0.08, 0.09, 0.02], [0.0, 0.08, 0.1], [-0.06, 0.15, 0.06], [0.07, 0.16, -0.05]];
+    for (let i = 0; i < RS_POTATOES - 1; i++) {
+      const m = this.newPotato();
+      m.position.set(-0.78 + slots[i][0], 0.96 + slots[i][1] + 0.06, 0.1 + slots[i][2]);
+      m.rotation.y = i * 1.3;
+      this.left.push(m);
+    }
+    this.cur = this.newPotato();
+    this.cur.position.set(0, 1.25, 0.1);
+    this.cur.scale.setScalar(0.01);
+    this.tween(this.cur, new R(0, RS_CY, 0.1), 0.5, 0.2, () => {}, true);
+  },
+
+  tween(m, to, dur, h, done, grow = false) {
+    this.tweens.push({ m, a: m.position.clone(), b: to, t: 0, d: dur, h, done, grow });
+  },
+
+  updateTweens(dt_) {
+    for (let i = this.tweens.length - 1; i >= 0; i--) {
+      const w = this.tweens[i];
+      w.t += dt_;
+      const k = Math.min(1, w.t / w.d),
+        e = k * k * (3 - 2 * k);
+      w.m.position.set(
+        w.a.x + (w.b.x - w.a.x) * e,
+        w.a.y + (w.b.y - w.a.y) * e + Math.sin(k * Math.PI) * w.h,
+        w.a.z + (w.b.z - w.a.z) * e,
+      );
+      if (w.grow) w.m.scale.set(1.2 * e, 0.86 * e, 0.95 * e);
+      w.m.rotation.y += dt_ * 5 * (1 - k);
+      if (k >= 1) {
+        this.tweens.splice(i, 1);
+        w.done && w.done();
+      }
+    }
+  },
+
+  spawnRibbon(pos) {
+    if (this.ribbons.length > 40) return;
+    const r = new dt(this.ribbonGeo, this.ribbonMat);
+    const s = 0.7 + Math.random() * 0.7;
+    r.scale.set(s, s, s);
+    r.position.copy(pos);
+    r.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+    r.userData = {
+      vx: (Math.random() - 0.5) * 0.25,
+      vy: 0.35 + Math.random() * 0.25,
+      vz: 0.12 + Math.random() * 0.25,
+      sp: (Math.random() - 0.5) * 8,
+      rest: 0,
+      scale: s,
+    };
+    this.station.add(r);
+    this.ribbons.push(r);
+  },
+
+  updateRibbons(dt_) {
+    for (let i = this.ribbons.length - 1; i >= 0; i--) {
+      const r = this.ribbons[i],
+        u = r.userData;
+      if (u.rest === 0) {
+        u.vy -= 3.6 * dt_;
+        r.position.x += u.vx * dt_;
+        r.position.y += u.vy * dt_;
+        r.position.z += u.vz * dt_;
+        r.rotation.x += u.sp * dt_;
+        r.rotation.z += u.sp * 0.6 * dt_;
+        if (r.position.y < 1.0 && u.vy < 0) {
+          r.position.y = 1.0;
+          u.rest = 0.001;
+          r.rotation.x = Math.PI / 2 + (Math.random() - 0.5) * 0.4;
+        }
+      } else {
+        u.rest += dt_;
+        if (u.rest > 1.3) {
+          const k = Math.max(0, 1 - (u.rest - 1.3) / 0.4);
+          r.scale.setScalar(u.scale * k);
+          if (k <= 0) {
+            this.station.remove(r);
+            this.ribbons.splice(i, 1);
+          }
+        }
+      }
+    }
+  },
+
+  updatePeel(dt_) {
+    const cur = this.cur,
+      g = this.g;
+    this.updateTweens(dt_);
+    this.updateRibbons(dt_);
+    const holding = this.hold && !this.busy && this.tweens.length === 0 && this.camBlend > 0.85;
+    if (holding) {
+      this.prog = Math.min(1, this.prog + dt_ / (RS_PEEL_TIME * UP2.peelK()));
+      this.ribbonT += dt_;
+    }
+    const strokes = 4,
+      sp = this.prog * strokes,
+      s = Math.min(strokes - 1, Math.floor(sp)),
+      u = this.prog >= 1 ? 1 : sp - s;
+    const ease = (k) => k * k * (3 - 2 * k);
+    const sweep = Math.min(1, u / 0.7),
+      lift = u > 0.7 ? ease((u - 0.7) / 0.3) : 0;
+    if (cur && this.tweens.every((w) => w.m !== cur)) {
+      const spin = (s + (u > 0.7 ? lift : 0)) * 1.45;
+      cur.rotation.y = spin;
+      cur.rotation.x = Math.sin(this.t * 3) * 0.04;
+      cur.position.set(0, RS_CY + (holding ? Math.sin(this.t * 22) * 0.002 : 0), 0.1);
+      cur.material.color.copy(cur.userData.skin).lerp(cur.userData.flesh, Math.min(1, this.prog));
+      const sh = 1 - 0.09 * this.prog;
+      cur.scale.set(1.2 * sh, 0.86 * sh, 0.95 * sh);
+    }
+    const pe = this.peeler;
+    if (cur && this.tweens.every((w) => w.m !== cur)) {
+      const b = 1.05 - 1.15 * ease(sweep) + lift * 1.15;
+      const px = cur.position.x + Math.sin(this.t * 2) * 0.004,
+        py = cur.position.y + 0.09 * Math.sin(b) + lift * 0.035 + 0.02,
+        pz = cur.position.z + 0.108 * Math.cos(b) + 0.012 + lift * 0.05;
+      const rest = !holding && this.prog < 1;
+      pe.position.set(px + (rest ? 0.06 : 0), py + (rest ? 0.03 : 0), pz + (rest ? 0.05 : 0));
+      pe.rotation.set(-0.75 + Math.sin(b) * 0.25, 0.2, 0);
+      pe.visible = true;
+      if (holding && u < 0.7 && this.ribbonT > 0.065) {
+        this.ribbonT = 0;
+        this.spawnRibbon(pe.position);
+      }
+      if (holding && s !== this.strokeSnd) {
+        this.strokeSnd = s;
+        g.audio.pick();
+      }
+    } else pe.visible = this.phase === "peel" && !!cur;
+    if (this.prog >= 1 && !this.busy && cur && this.tweens.length === 0) this.completePotato();
+  },
+
+  completePotato() {
+    this.busy = true;
+    this.done++;
+    const m = this.cur,
+      i = this.done - 1;
+    m.material.color.copy(m.userData.flesh);
+    const slots = [[-0.09, 0.08, -0.06], [0.08, 0.09, 0.02], [0.0, 0.08, 0.1], [-0.06, 0.15, 0.06], [0.07, 0.16, -0.05]];
+    const sl = slots[i % 5];
+    this.right.push(m);
+    this.g.audio.place();
+    this.tween(m, new R(0.78 + sl[0], 0.96 + sl[1] + 0.05, 0.1 + sl[2]), 0.55, 0.28, () => {
+      if (this.done >= RS_POTATOES) {
+        this.finishT = 0;
+        this.phase = "finish";
+        this.peeler.visible = false;
+        this.cur = null;
+        return;
+      }
+      const nx = this.left.pop();
+      this.cur = nx;
+      this.prog = 0;
+      this.strokeSnd = -1;
+      this.tween(nx, new R(0, RS_CY, 0.1), 0.5, 0.25, () => (this.busy = false));
+    });
+  },
+
+  camControl(dt_) {
+    const p = this.g.player;
+    p.stop();
+    this.camBlend = Math.min(1, this.camBlend + dt_ * 1.4);
+    const k = Math.min(1, dt_ * 5);
+    const st = this.stationStand;
+    p.position.x += (st.x - p.position.x) * k;
+    p.position.z += (st.z - p.position.z) * k;
+    let dy = ((0 - p.yaw + Math.PI) % (Math.PI * 2));
+    if (dy < 0) dy += Math.PI * 2;
+    dy -= Math.PI;
+    p.yaw += dy * k;
+    const wob = this.hold && !this.busy ? Math.sin(this.t * 17) * 0.004 : 0;
+    p.pitch += (-0.5 - p.pitch) * k + wob;
+    p.apply();
+  },
+
+  finishDay() {
+    const g = this.g;
+    this.active = false;
+    this.phase = "idle";
+    this.hold = false;
+    this.hudEl.classList.add("hidden");
+    this.peeler.visible = false;
+    g.ui.popup("All potatoes peeled!", "Closing the stall for the day");
+    g.audio.upgrade();
+    g.endDay();
+  },
+
+  frame(g) {
+    const now = performance.now(),
+      dt_ = Math.min(0.1, (now - (this.last || now)) / 1e3);
+    this.last = now;
+    this.t += dt_;
+    if (!this.g) return;
+    this.storeBeacon.userData.ring.scale.setScalar(1 + Math.sin(this.t * 3) * 0.12);
+    this.stationBeacon.userData.ring.scale.setScalar(1 + Math.sin(this.t * 3) * 0.12);
+    this.storeBeacon.userData.arrow.position.y = 4.4 + Math.sin(this.t * 2.4) * 0.3;
+    this.stationBeacon.userData.arrow.position.y = 4.4 + Math.sin(this.t * 2.4) * 0.3;
+    if (this.keeper) this.keeper.position.y = 0.05 + Math.sin(this.t * 2) * 0.012;
+    if (g.state !== pe.PLAYING) {
+      this.hudEl.classList.add("hidden");
+      return;
+    }
+    if (!this.active) {
+      const coop = window.__coop?.state?.inGame;
+      const out = this.outList();
+      if (!out.length || coop || P9.away()) {
+        this.outT = 0;
+        return;
+      }
+      const o = g.objects;
+      const idle = !o.carrying && !o.busy && !o.hand && o.plate.count === 0;
+      this.outT += dt_;
+      if (idle || this.outT > 10) {
+        this.outT = 0;
+        this.start();
+      }
+      return;
+    }
+    if (this.phase === "store") {
+      this.updateHud();
+    } else if (this.phase === "toStall") {
+      if (this.dist(this.stationStand) < 1.9) this.beginPeel();
+      this.updateHud();
+    } else if (this.phase === "peel") {
+      this.camControl(dt_);
+      this.updatePeel(dt_);
+      this.updateHud();
+    } else if (this.phase === "finish") {
+      this.camControl(dt_);
+      this.updateRibbons(dt_);
+      this.updateTweens(dt_);
+      this.finishT += dt_;
+      this.updateHud();
+      if (this.finishT > 1.1) this.finishDay();
+    }
+  },
+
+  setText(id, v) {
+    const el = document.getElementById(id);
+    if (el && el.textContent !== v) el.textContent = v;
+  },
+
+  updateHud() {
+    const g = this.g,
+      h = this.hudEl;
+    h.classList.remove("hidden");
+    const peel = this.phase === "peel" || this.phase === "finish";
+    document.getElementById("rs-peel").classList.toggle("hidden", !peel);
+    const topEl = h.querySelector(".rs-top");
+    topEl.classList.toggle("hidden", peel);
+    if (!peel) {
+      const target = this.phase === "store" ? this.storeStand : this.stationStand,
+        p = g.player.position;
+      const fx = -Math.sin(g.player.yaw),
+        fz = -Math.cos(g.player.yaw),
+        dx = target.x - p.x,
+        dz = target.z - p.z;
+      const ang = Math.atan2(fx * dz - fz * dx, fx * dx + fz * dz);
+      document.getElementById("rs-arrow").style.transform = `rotate(${(ang * 180) / Math.PI}deg)`;
+      this.setText("rs-dist", `${Math.round(Math.hypot(dx, dz))} m`);
+      if (this.phase === "store") {
+        const out = this.outList().map((k) => SUP[k].label);
+        this.setText("rs-title", "Stock is over! Go to Big Bazaar");
+        this.setText(
+          "rs-sub",
+          out.length ? `Still out of: ${out.join(", ")}` : "Everything is stocked up",
+        );
+      } else {
+        this.setText("rs-title", "Back to your stall");
+        this.setText("rs-sub", "Stand at the peeling table to peel potatoes");
+      }
+    } else {
+      const shown = Math.min(RS_POTATOES, this.done + (this.phase === "peel" ? 1 : 0));
+      this.setText(
+        "rs-peel-label",
+        this.phase === "finish"
+          ? "All potatoes peeled!"
+          : `Hold E to peel · Potato ${shown} of ${RS_POTATOES}`,
+      );
+      document.getElementById("rs-bar-fill").style.width = `${Math.round((this.phase === "finish" ? 1 : this.prog) * 100)}%`;
+      const key = `${this.done}`;
+      if (this.hudKey !== key) {
+        this.hudKey = key;
+        document.getElementById("rs-dots").innerHTML = Array.from(
+          { length: RS_POTATOES },
+          (_, i) => `<span class="${i < this.done ? "on" : ""}"></span>`,
+        ).join("");
+      }
+    }
+  },
+};
+
+{
+  const rsHook = (C, n, f) => {
+    const o = C.prototype[n];
+    C.prototype[n] = function (...a) {
+      return f.call(this, o, ...a);
+    };
+  };
+  const _away = P9.away;
+  P9.away = function () {
+    return RS.active || _away.call(this);
+  };
+  rsHook(tb, "init", async function (o) {
+    await o.call(this);
+    RS.attach(this);
+    const os = this.ui.onServe,
+      ou2 = this.ui.onServeUp;
+    this.ui.onServe = () => {
+      if (RS.active) RS.hold = true;
+      os && os();
+    };
+    this.ui.onServeUp = () => {
+      RS.hold = false;
+      ou2 && ou2();
+    };
+    window.__rs = RS;
+  });
+  rsHook(tb, "tick", function (o) {
+    o.call(this);
+    RS.g && RS.frame(this);
+  });
+  rsHook(tb, "interact", function (o) {
+    if (RS.active && this.state === pe.PLAYING) {
+      if (RS.phase === "store" && RS.nearStore()) this.openShop();
+      else if (RS.phase === "store") this.ui.popup("Walk to Big Bazaar", `${Math.round(RS.dist(RS.storeStand))} m away`, true);
+      return;
+    }
+    o.call(this);
+  });
+  rsHook(tb, "openShop", function (o, day) {
+    if (RS.active && !day && !(RS.phase === "store" && RS.nearStore())) {
+      this.ui.popup("Stock is over", "Only Big Bazaar can restock you now", true);
+      return;
+    }
+    o.call(this, day);
+  });
+  rsHook(tb, "closeShop", function (o) {
+    const was = this.state === pe.SHOP;
+    o.call(this);
+    if (was && RS.active && RS.phase === "store") {
+      const out = RS.outList();
+      if (out.length)
+        this.ui.popup("Still out of stock", out.map((k) => SUP[k].label).join(", "), true);
+      else RS.toStation();
+    }
+  });
+  rsHook(tb, "updateInteraction", function (o) {
+    o.call(this);
+    if (!RS.active) return;
+    if (RS.phase === "store" && RS.nearStore())
+      this.ui.setHint({ title: "Big Bazaar", action: "Buy supplies", state: "ready" }, this.input.isTouch);
+    else this.ui.setHint(null);
+  });
+}
+
+window.__pp = { vy, jv, tb, Ls, ty, wi, ta, es, gy, mkPerson, za, Wo, pe, P9, waitingSeats: WAITING_SEATS, waitingLine: WAITING_LINE };
 const Qc = new tb(document.getElementById("game-canvas"));
 
 window.__game = Qc;

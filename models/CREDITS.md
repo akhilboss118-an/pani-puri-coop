@@ -10,3 +10,5 @@ allows reuse (CC0 / CC-BY), run them through tools/blender_optimize.py and list 
 
 ## NPC customer
 `npc_1.glb` - customer character (npc_1) with Walking, Breathing Idle and Eating animations, converted from the supplied FBX files.
+
+`npc_2.glb` - second customer character (npc_2) with walk / idle / eat animations, converted from the supplied FBX files (npc_2_Walking, npc_2_Breathing Idle, npc_2_eat).

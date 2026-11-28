@@ -1,4 +1,51 @@
+# Intro splash (v7)
+- On launch a "A LITTLE HEARTS PRODUCTION" splash plays for ~6 s: the heart-shaped Little Hearts logo zooms in, the title fades in, then "Developed by AkhilBoss" is typed out and everything fades into the game.
+- Code: `assets/intro.js`, `assets/intro.css`, `assets/img/little-hearts-logo.png`, markup at the top of `index.html` body.
+
+# Daily login rewards
+- On entering the game each day a "Daily Login Reward" window appears with a 7-day cycle: Rs 50, 75, 100, 150, 200, 300, 500. Claim it to add the cash to your balance. Logging in on consecutive days continues the streak; missing a day resets it to day 1. State is saved in the browser (`pani-puri-daily-login-v1`). Code: `assets/daily-login.js`, `assets/daily-login.css`.
+
+# Pani Puri Simulator (offline copy) - v4 NPC update
+## New NPC character and customer tastes
+- A second customer character (`models/npc_2.glb`, Walking / Breathing Idle / Eating animations converted from the supplied npc_2 FBX files) now appears alongside `npc_1.glb`.
+- Every customer type has its own look (model) and its own taste:
+  - Mint maniac (level 2, npc_2): only mint pani / Mint Cooler.
+  - Fitness fan (level 3, npc_1): small orders, mint or classic pani, no chutney.
+  - Chaat queen (level 5, npc_2): loaded extra-spicy / Tangy Chaat puris with extra chutney.
+  - Existing types keep their tastes (Spicy lover = extra spicy, Sweet lover / Neighbourhood aunty = sweet pani + extra chutney, Student, Office worker, Tourist, Food critic, Celebrity, VIP...) and are now tied to a character model; Regular and Family customers pick a random model.
+- Code: `assets/index-sector09.js` (search "loadNpcModel", "mintfan", "fitness", "chaatqueen").
+
 # Pani Puri Simulator (offline copy) - Sector 09
+## Upgrade Shop update (spend your money on a growing stall)
+Open the shop with B (or the Market button), then the **Stall upgrades** tab. Upgrades are grouped, every tier costs more than the last, and anything you cannot afford yet (or whose business level is too low) is shown as locked with what it needs.
+- **Kitchen automation** (3 tiers each): Automated potato peeler (+1 free potato portion every 28/18/10 s, and restock-trip peeling 35/60/80% faster), Masher machine (20/40/60% of potato and chickpea scoops cost nothing), Auto puri fryer (+1 fresh puri every 16/10/6 s), Auto pani dispenser (pour 15/30/45% faster, 20/40/60% of pani ingredients free). The machines appear on the "Auto Kitchen" row west of your stall (animated, they look better at each tier).
+- **Staff helpers** (3 tiers): Cashier helper collects the cash tray every 20/10/5 s; Serving helper serves a customer who has waited 45/30/18 s (about 3/4/5 stars) using a serving set and puris from your stock. Helpers stand near the stall; better tiers change their uniform.
+- **Stall look & comfort**: new Better signboard (painted board, neon sign, bulbs: +6% customers and +4% patience per tier) joins lighting, seating, counter, appearance, fan, QR board and loudspeaker.
+- Money and upgrades are saved in the browser (localStorage) as before; Goals/Save tab (G) has Reset all progress.
+- Changes live in `assets/index-sector09.js` (search "UPGRADE SHOP v2") and `assets/upgrade-shop.css`.
+
+## Neat queue & compact ratings update
+- Each of the four benches has two separate seats. When all eight seats are taken, up to three more guests form a short standing line; later arrivals wait off-screen and join as soon as a place opens.
+- A served order now shows its stars and customer's reaction in a small, non-blocking notification. It clears itself after roughly four seconds while gameplay continues.
+- The complete solo game and local co-op server remain included. Run `node server.js` in this folder to play locally or with friends on the same network.
+
+## Waiting customers update
+- Four customers start seated on benches beside the stall while one customer steps up to order. New arrivals fill empty seats as the game continues.
+- Only the person at the counter may order. When their plate is handed over, the next waiting customer stands up and takes their turn automatically.
+- In co-op, ready customers are visible on the benches and the next player walks to the stall automatically after the previous plate is served. Eating and choosing a future puri no longer block the next turn.
+- Run `node server.js` in this folder, then open `http://localhost:3000/`. No internet or extra packages are needed. Friends on your Wi-Fi can open the network address shown by the server.
+
+## Carry and serve update
+- Build the customer's full order on the serving plate. Aim at the finished plate and press E (or tap Interact) to pick it up.
+- The plate remains visible in your hands. Walk around the stall to the customer outside, get close and press E (or tap Interact) to hand it over. Payment, feedback and the next turn happen only after the handoff.
+- Press Q while carrying to put the plate back on the counter. In co-op, the waiting customer sees when the vendor is bringing the plate outside.
+- The gameplay HUD keeps the current order and next step compact; the rest of the game and its offline co-op server are included in this folder.
+
+## Cel-evening menu refresh
+- The main menu keeps the original street-stall art and logo, with cleaner anime-inspired ink shading, clearer solo/co-op actions, and neatly grouped settings, sound, and music controls.
+- Settings, co-op room screens, pause, and nearby business panels have a matching visual treatment. Game mechanics and the original local co-op server are unchanged.
+- Run `npm start` or `node server.js`, then open `http://localhost:3000/`. To play co-op, everyone opens the same server address.
+
 Browsers block ES modules from file://, so serve the folder over HTTP:
     python3 -m http.server 3000      (then open http://localhost:3000/index.html)
 or double-click start.bat / run ./start.sh.

@@ -1,0 +1,38 @@
+/* Star-only feedback near the customer after the order is received. Never blocks play. */
+#hud #result-card { display: none !important; }
+.customer-stars {
+  position: fixed;
+  z-index: 40;
+  transform: translate(-50%, -50%);
+  color: #ffc551;
+  font-size: 30px;
+  letter-spacing: 3px;
+  white-space: nowrap;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, .55);
+  pointer-events: none;
+  animation: stars-pop .25s ease-out both;
+  transition: opacity .4s ease, margin-top .4s ease;
+}
+.customer-stars.out { opacity: 0; margin-top: -24px; }
+@keyframes stars-pop { from { opacity: 0; transform: translate(-50%, -30%) scale(.7); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+@media (max-width: 640px) { .customer-stars { font-size: 22px; } }
+@media (prefers-reduced-motion: reduce) { .customer-stars { animation: none; } }
+
+/* Restock trip HUD */
+#rs-hud { position: fixed; left: 0; right: 0; top: 0; z-index: 35; pointer-events: none; display: flex; flex-direction: column; align-items: center; }
+#rs-hud.hidden { display: none; }
+#rs-hud .hidden { display: none; }
+.rs-top { margin-top: max(70px, calc(env(safe-area-inset-top) + 62px)); display: flex; align-items: center; gap: 14px; padding: 10px 18px 10px 14px; background: rgba(28, 21, 16, .93); border: 1px solid rgba(255, 191, 91, .75); border-left: 4px solid #ffb347; border-radius: 10px; box-shadow: 0 12px 30px rgba(0, 0, 0, .4); max-width: min(520px, calc(100vw - 24px)); animation: rs-in .35s cubic-bezier(.2, .8, .2, 1) both; }
+.rs-arrow { flex: none; width: 30px; height: 30px; background: #ffb347; clip-path: polygon(50% 0, 100% 100%, 50% 78%, 0 100%); transition: transform .12s linear; }
+.rs-text { display: flex; flex-direction: column; min-width: 0; }
+.rs-text b { font: 400 19px/1.1 'Rozha One', serif; color: #fff1d6; }
+.rs-text small { margin-top: 3px; font: 600 12px Hind, sans-serif; color: #edd9b5; }
+.rs-top em { flex: none; font: 600 15px Hind, sans-serif; font-style: normal; color: #ffcb80; min-width: 44px; text-align: right; }
+.rs-peel { position: fixed; left: 50%; bottom: max(34px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(420px, calc(100vw - 28px)); padding: 12px 16px 14px; background: rgba(28, 21, 16, .93); border: 1px solid rgba(143, 224, 90, .7); border-radius: 12px; box-shadow: 0 12px 30px rgba(0, 0, 0, .4); text-align: center; }
+.rs-peel-label { font: 400 18px 'Rozha One', serif; color: #fff1d6; margin-bottom: 9px; }
+.rs-bar { height: 12px; border-radius: 8px; background: rgba(255, 241, 214, .16); overflow: hidden; }
+.rs-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #7bb04a, #c9ef7a); border-radius: 8px; }
+.rs-dots { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+.rs-dots span { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #c9ef7a; opacity: .55; }
+.rs-dots span.on { background: #c9ef7a; opacity: 1; }
+@keyframes rs-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }

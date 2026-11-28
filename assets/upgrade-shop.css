@@ -1,0 +1,6 @@
+/* Upgrade shop v2 */
+.up-grp{margin:18px 0 2px;padding-top:6px;border-top:1px solid rgba(255,241,214,.12)}
+.up-grp-d{font-size:.8rem;opacity:.65;margin:0 0 8px}
+.up-card.locked{opacity:.72;background:#fff1d60a;border-style:dashed}
+.up-card.locked h3{color:#e7d6b8}
+.lock-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;font:600 .62rem Hind,sans-serif;letter-spacing:.12em;text-transform:uppercase;vertical-align:middle;color:#ffd9a0;background:#d63a1f55;border:1px solid rgba(255,154,31,.5)}

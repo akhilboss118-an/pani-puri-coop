@@ -132,6 +132,7 @@
       `<div class="o-prog"><span id="ui-o-count" data-testid="order-panel-progress"></span><u><s id="ui-o-bar"></s></u></div>` +
       `<div id="ui-o-plate" class="o-plate" data-testid="plate-tracker"></div>` +
       `<div class="o-pat" title="Customer patience"><i id="ui-o-pat"></i></div></div>` +
+      `<div id="ui-carry" class="o-carry hidden" data-testid="carrying-plate-status" role="status">● PLATE IN HAND · Find the customer outside</div>` +
       `<div class="o-step"><b id="ui-m-title" data-testid="order-panel-step">Welcome to Pani Puri Simulator!</b>` +
       `<p id="ui-m-sub" data-testid="order-panel-step-detail"></p></div>` +
       `<div id="ui-o-warn" class="o-warn hidden" data-testid="low-stock-chip"></div>` +
@@ -194,6 +195,8 @@
     if (!legendShown && !isTouch && !$('hud').classList.contains('hidden')) { legendShown = true; flashLegend(9000); }
     const dp = $('daily-panel');
     if (dp && !dailySeen && !dp.classList.contains('hidden')) { dp.classList.add('hidden'); dailySeen = true; }
+    const carrying = !!window.__game?.objects?.carrying;
+    $('ui-carry')?.classList.toggle('hidden', !carrying);
 
     // sector progress, level, quest
     const strip = $('pg-strip');
@@ -309,21 +312,46 @@
   /* ---------- menus ---------- */
   function modal(title, body) {
     closeModal();
+    const previousFocus = document.activeElement;
     const m = el('div', 'ui-modal');
     m.id = 'ui-modal';
     m.setAttribute('data-testid', 'ui-modal');
-    const card = el('div', 'ui-modal-card');
-    card.appendChild(el('h3', null, title));
+    m.setAttribute('role', 'dialog');
+    m.setAttribute('aria-modal', 'true');
+    m.setAttribute('aria-labelledby', 'ui-modal-title');
+    const card = el('div', 'ui-modal-card' + (body.classList.contains('settings-layout') ? ' settings-card' : ''));
+    const heading = el('h3', null, title);
+    heading.id = 'ui-modal-title';
+    heading.setAttribute('data-testid', 'modal-title');
+    card.appendChild(heading);
     card.appendChild(body);
-    const x = el('button', 'btn-ghost sm', 'Close');
+    const x = el('button', 'btn-ghost sm modal-dismiss', '&times;');
+    x.setAttribute('aria-label', 'Close ' + title);
+    x.setAttribute('title', 'Close');
     x.setAttribute('data-testid', 'modal-close-button');
     x.addEventListener('click', closeModal);
     card.appendChild(x);
     m.appendChild(card);
     m.addEventListener('pointerdown', (e) => { if (e.target === m) closeModal(); });
+    m.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab') return;
+      const focusable = Array.from(card.querySelectorAll('button:not([disabled]), input:not([disabled])'));
+      if (!focusable.length) return;
+      if (e.shiftKey && document.activeElement === focusable[0]) { e.preventDefault(); focusable.at(-1).focus(); }
+      else if (!e.shiftKey && document.activeElement === focusable.at(-1)) { e.preventDefault(); focusable[0].focus(); }
+    });
     document.body.appendChild(m);
+    x.focus();
+    m._restoreFocus = previousFocus;
   }
-  function closeModal() { const m = $('ui-modal'); if (m) m.remove(); }
+  function closeModal() {
+    const m = $('ui-modal');
+    if (m) {
+      const previousFocus = m._restoreFocus;
+      m.remove();
+      if (previousFocus && previousFocus.isConnected && previousFocus.offsetParent !== null) previousFocus.focus();
+    }
+  }
 
   function controlsList() {
     const src = $(isTouch ? 'controls-touch' : 'controls-desktop');
@@ -378,11 +406,15 @@
     return wrap;
   }
   function openSettings() {
-    const body = el('div', 'set-list');
-    body.append(toggleRow('Sound', 'sound-toggle', 'sound'), toggleRow('Music', 'music-toggle', 'music'));
-    body.appendChild(qualityRow());
-    body.appendChild(el('h4', null, 'Controls'));
-    body.appendChild(controlsList());
+    const body = el('div', 'settings-layout');
+    const prefs = el('div', 'settings-prefs set-list');
+    const controls = el('div', 'settings-controls');
+    const audioTitle = el('h4', null, 'AUDIO');
+    const graphicsTitle = el('h4', null, 'PICTURE');
+    const controlsTitle = el('h4', null, 'HOW TO PLAY');
+    prefs.append(audioTitle, toggleRow('Sound', 'sound-toggle', 'sound'), toggleRow('Music', 'music-toggle', 'music'), graphicsTitle, qualityRow());
+    controls.append(controlsTitle, controlsList());
+    body.append(prefs, controls);
     modal('Settings', body);
   }
   function openControls() { modal('Controls', controlsList()); }

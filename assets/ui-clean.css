@@ -524,6 +524,28 @@ html.is-touch #ui-quest,html.is-touch #ui-order,html.is-touch #ui-currency,html.
 html.is-touch .q-gift{animation:none}
 html.is-touch #game-canvas{image-rendering:auto}
 
+/* Carry-and-serve HUD: one small status chip, with the 3D plate kept in view. */
+#ui-left{width:min(230px,calc(100vw - 32px))}
+#ui-quest .q-gift{display:none}
+#ui-order{width:min(270px,calc(100vw - 32px));gap:6px;padding:10px 13px}
+.o-head b{font-size:.98rem}
+.o-lines{font-size:.84rem}
+.o-step b{font-size:.96rem;line-height:1.2}
+.o-step p{font-size:.74rem}
+.o-plate i{width:16px;height:16px}
+.o-carry{font:600 .72rem/1.25 Hind,sans-serif;color:#eaffc7;letter-spacing:0;
+  padding:5px 8px;border-left:2px solid #95dd76;background:rgba(58,98,45,.34)}
+.o-carry.hidden{display:none}
+#ui-label{max-width:min(40vw,200px);font-size:.76rem}
+#ui-label b{font-size:.85rem}
+#ui-label .l-act{font-size:.78rem;white-space:normal}
+#ui-order.min .o-carry{display:none}
+html.is-touch #ui-order{width:min(190px,calc(100vw - 360px));gap:3px}
+html.is-touch .o-carry{font-size:.59rem;padding:3px 5px}
+@media (max-width:700px) and (orientation:portrait){
+  html.is-touch #ui-order{top:54px;width:min(220px,calc(100vw - 24px))}
+}
+
 /* graphics quality setting */
 .q-set{margin-top:12px;text-align:left}
 .q-set-t{font:400 1.1rem var(--head);color:var(--gold-hi);margin-bottom:8px}

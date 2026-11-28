@@ -101,17 +101,25 @@
     sc.prepend(fx);
     particles(fx.querySelector('canvas'));
 
-    const logo = el('div', 'aaa-logo aaa-only', '<img src="./assets/img/logo.webp" alt="Pani Puri Simulator" data-testid="menu-logo">');
+    const logo = el('h1', 'aaa-logo aaa-only', '<img src="./assets/img/logo.webp" alt="Pani Puri Simulator" data-testid="menu-logo">');
     const sub = el('div', 'aaa-sub aaa-only', 'Serve<i>&bull;</i>Manage<i>&bull;</i>Grow');
     sub.setAttribute('data-testid', 'menu-subtitle');
     const h1 = panel.querySelector('.logo.big');
     (h1 || panel.firstChild).after(logo, sub);
+    const overline = el('p', 'menu-overline aaa-only', '<span aria-hidden="true">✦</span> THE STREET IS YOURS <span aria-hidden="true">✦</span>');
+    overline.setAttribute('data-testid', 'menu-overline');
+    logo.before(overline);
 
     const tag = panel.querySelector('.tagline');
     if (tag) {
-      tag.innerHTML = 'Step into the bustling streets of India<br>and run your very own Pani Puri Stall!';
+      tag.textContent = 'Serve the street. Build your stall. Make every puri count.';
       tag.setAttribute('data-testid', 'menu-tagline');
     }
+
+    const actions = panel.querySelector('.start-actions');
+    const divider = el('div', 'menu-divider aaa-only', '<span>THE LITTLE DETAILS</span>');
+    divider.setAttribute('data-testid', 'menu-details-label');
+    actions.insertBefore(divider, $('sound-toggle'));
 
     const sb = $('start-button');
     const shine = el('span', 'aaa-shine aaa-only');
@@ -128,7 +136,7 @@
     const quit = panel.querySelector('[data-testid="menu-quit-button"] span');
     if (quit) quit.textContent = 'Quit Game';
 
-    const foot = el('div', 'aaa-foot aaa-only', 'Sector 09 &middot; Build 1.0');
+    const foot = el('div', 'aaa-foot aaa-only', '<span>THE EVENING SHIFT</span><span>SECTOR 09 &middot; BUILD 1.0</span>');
     foot.setAttribute('data-testid', 'menu-version');
     sc.append(foot);
 

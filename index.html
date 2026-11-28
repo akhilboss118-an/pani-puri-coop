@@ -6,6 +6,8 @@
     <meta name="theme-color" content="#1b0f0a" />
     <title>Pani Puri Simulator</title>
             <link href="./fonts/fonts.css" rel="stylesheet" />
+    <link rel="stylesheet" href="./assets/intro.css">
+    <link rel="preload" as="image" href="./assets/img/little-hearts-logo.png">
     <script type="module" crossorigin src="./assets/index-sector09.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-sector09.css">
     <link rel="stylesheet" href="./assets/ui-clean.css">
@@ -16,8 +18,16 @@
     <link rel="stylesheet" href="./assets/coop.css">
     <script src="./assets/coop-config.js"></script>
     <script defer src="./assets/coop.js"></script>
+    <link rel="stylesheet" href="./assets/menu-redesign.css">
+    <script defer src="./assets/menu-redesign.js"></script>
+    <link rel="stylesheet" href="./assets/queue-review.css">
+    <link rel="stylesheet" href="./assets/upgrade-shop.css">
+    <link rel="stylesheet" href="./assets/daily-login.css">
+    <script defer src="./assets/daily-login.js"></script>
   </head>
   <body>
+    <div id="intro" aria-hidden="true" data-testid="intro-splash"><div class="iwrap"><img id="introLogo" src="./assets/img/little-hearts-logo.png" alt="Little Hearts logo" data-testid="intro-logo"><div id="introTitle" data-testid="intro-title">A LITTLE HEARTS PRODUCTION</div><div id="introSub" data-testid="intro-subtitle"><span id="introType"></span><i class="caret"></i></div></div></div>
+    <script src="./assets/intro.js"></script>
     <canvas id="game-canvas" data-testid="game-canvas"></canvas>
 
     <div id="loading-screen" class="screen" data-testid="loading-screen">
@@ -88,7 +98,7 @@
       <div id="daily-panel" class="hidden" data-testid="daily-stats"></div>
       <div id="order-card" class="order-card hidden" data-testid="order-card"></div>
       <div id="steps-panel" class="steps-panel" data-testid="steps-panel"></div>
-      <div id="result-card" class="result-card hidden" data-testid="result-card"></div>
+      <div id="result-card" class="result-card hidden" data-testid="result-card" role="status" aria-live="polite" aria-atomic="true"></div>
 
       <div class="hud-hint"><kbd>E</kbd> interact &middot; <kbd>1-4</kbd> pani &middot; <kbd>Q</kbd> bin puri &middot; <kbd>T</kbd> tutorial &middot; <kbd>B</kbd> market &amp; upgrades &middot; <kbd>G</kbd> goals &middot; <kbd>V</kbd> street map &middot; <kbd>N</kbd> daily stats &middot; <kbd>K</kbd> music &middot; <kbd>M</kbd> sound &middot; <kbd>F3</kbd> stats</div>
     </div>

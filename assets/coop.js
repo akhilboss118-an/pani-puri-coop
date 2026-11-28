@@ -22,7 +22,7 @@
     sweet: { name: 'Sweet tamarind', spice: 0, blurb: 'No heat at all', col: '#8b5a2b' },
     xspicy: { name: 'Extra spicy', spice: 3, blurb: 'Fire in a puri', col: '#b3121a' },
   };
-  const MAX_PURIS = 6;
+  const MAX_PURIS = 6; // each customer can eat up to six, served one at a time
 
   const C = {
     ws: null, pid: null, code: null, room: null, name: localStorage.getItem('coop-name') || '',
@@ -121,7 +121,7 @@
   function homeScreen() {
     const q = new URLSearchParams(location.search);
     const nameIn = h('input', { id: 'coop-name', class: 'coop-in', maxlength: 14, placeholder: 'Your name', value: C.name, 'data-testid': 'coop-name-input' });
-    const codeIn = h('input', { id: 'coop-code', class: 'coop-in code', maxlength: 4, placeholder: 'ROOM', value: (q.get('room') || '').toUpperCase(), 'data-testid': 'coop-code-input' });
+    const codeIn = h('input', { id: 'coop-code', class: 'coop-in code', maxlength: 6, placeholder: 'ROOM CODE', value: (q.get('room') || '').toUpperCase(), 'data-testid': 'coop-code-input' });
     const getName = () => {
       const n = nameIn.value.trim();
       if (!n) { setStatus('Enter your name first.', true); nameIn.focus(); return null; }
@@ -136,12 +136,12 @@
     return h('div', { class: 'coop-card home', 'data-testid': 'coop-home' }, [
       h('div', { class: 'coop-eyebrow', text: 'Co-op mode' }),
       h('h1', { class: 'coop-title', html: 'Pani Puri <em>Co-op</em>' }),
-      h('p', { class: 'coop-sub', text: 'One friend runs the stall. The rest queue up, order how they like it, and eat.' }),
-      h('label', { class: 'coop-lab', text: 'Your name' }), nameIn,
+      h('p', { class: 'coop-sub', text: 'One friend runs the stall. Everyone else takes turns ordering and eating one puri at a time.' }),
+      h('label', { class: 'coop-lab', for: 'coop-name', 'data-testid': 'coop-name-label', text: 'Your name' }), nameIn,
       h('button', { class: 'coop-btn primary', 'data-testid': 'coop-create-room-btn', text: 'Create a room', onclick: () => go({ t: 'create' }) }),
       h('div', { class: 'coop-or', text: 'or join friends' }),
       h('div', { class: 'coop-row' }, [codeIn,
-        h('button', { class: 'coop-btn', 'data-testid': 'coop-join-room-btn', text: 'Join', onclick: () => { const c = codeIn.value.trim().toUpperCase(); if (c.length !== 4) return setStatus('Room codes have 4 letters.', true); go({ t: 'join', code: c }); } })]),
+        h('button', { class: 'coop-btn', 'data-testid': 'coop-join-room-btn', text: 'Join', onclick: () => { const c = codeIn.value.trim().toUpperCase(); if (c.length !== 6) return setStatus('Enter the 6-character room code.', true); go({ t: 'join', code: c }); } })]),
       h('p', { id: 'coop-status', class: 'coop-status', 'data-testid': 'coop-status' }),
       h('button', { class: 'coop-link', 'data-testid': 'coop-solo-btn', text: 'Back to main menu', onclick: () => { hideRoot(); } }),
     ]);
@@ -159,7 +159,7 @@
       R.host === p.pid ? h('span', { class: 'tag host', text: 'Host' }) : null,
       h('span', { class: 'tag role ' + (p.role || 'none'), text: p.role === 'vendor' ? 'Vendor' : p.role === 'customer' ? 'Customer' : 'Must choose a role' }),
     ]));
-    const share = location.origin + location.pathname + '?room=' + R.code;
+    const share = location.origin + (window.parent !== window ? '/' : location.pathname) + '?room=' + R.code;
     const canStart = isHost && hasVendor && R.players.some((p) => p.role === 'customer') && R.players.every((p) => p.role);
     return h('div', { class: 'coop-card lobby', 'data-testid': 'coop-lobby' }, [
       h('div', { class: 'coop-eyebrow', text: 'Room code' }),
@@ -169,7 +169,7 @@
       h('div', { class: 'coop-lab', text: 'Pick your role' }),
       h('div', { class: 'coop-roles' }, [
         h('button', { class: 'coop-role' + (me.role === 'vendor' ? ' on' : ''), 'data-testid': 'role-vendor-btn', onclick: () => send({ t: 'role', role: 'vendor' }) }, [h('b', { text: 'Panipuri vendor' }), h('small', { text: hasVendor && !vendorIsMe ? 'Taken by ' + R.players.find((p) => p.role === 'vendor').name + ' - tap to take over' : 'Run the stall, build plates, earn money' })]),
-        h('button', { class: 'coop-role' + (me.role === 'customer' ? ' on' : ''), 'data-testid': 'role-customer-btn', onclick: () => send({ t: 'role', role: 'customer' }) }, [h('b', { text: 'Customer' }), h('small', { text: 'Order your own plate and eat it' })]),
+        h('button', { class: 'coop-role' + (me.role === 'customer' ? ' on' : ''), 'data-testid': 'role-customer-btn', onclick: () => send({ t: 'role', role: 'customer' }) }, [h('b', { text: 'Customer' }), h('small', { text: 'Take turns eating one puri; request the next after each bite' })]),
       ]),
       isHost
         ? h('button', { class: 'coop-btn primary', 'data-testid': 'start-coop-btn', disabled: canStart ? null : 'true', text: canStart ? 'Start the game' : (R.players.some((p) => !p.role) ? 'Everyone must choose a role' : 'Need 1 vendor + at least 1 customer'), onclick: () => send({ t: 'start' }) })
@@ -181,11 +181,27 @@
 
   function onRoom() {
     if (C.inGame) {
+      if (C.room.finished) { showFinal(); return; }
       if (C.mode === 'vendor') vendorRoomSync();
-      if (C.mode === 'customer') { const v = (C.room.players || []).find((p) => p.role === 'vendor'); if (!v) showCenter('The vendor left the room.', 'Back to lobby', () => location.reload()); }
+      if (C.mode === 'customer') {
+        const v = (C.room.players || []).find((p) => p.role === 'vendor');
+        if (!v) { showCenter('The vendor left the room.', 'Back to menu', () => location.reload()); return; }
+        if (C.room.turn === C.pid && C.room.phase === 'ready' && U.phase === 'turnwait') setPhase('idle');
+        else renderHud();
+        maybeAutoSpawn();
+      }
       return;
     }
-    showScreen('lobby');
+    if (C.room.started) onStart(); else showScreen('lobby');
+  }
+
+  function maybeAutoSpawn() {
+    if (!C.inGame || C.mode !== 'customer' || U.phase !== 'idle' || !C.room ||
+        C.room.turn !== C.pid || C.room.phase !== 'ready' ||
+        !C.room.players.some((p) => p.role === 'vendor' && p.ready)) return;
+    setPhase('walking');
+    sendTo('vendor', { k: 'spawn' });
+    chime([523, 659]);
   }
 
   /* ---------- start / enter ---------- */
@@ -197,7 +213,7 @@
     root.appendChild(h('div', { class: 'coop-card', 'data-testid': 'coop-enter' }, [
       h('div', { class: 'coop-eyebrow', text: isV ? 'You are the vendor' : 'You are a customer' }),
       h('h2', { class: 'coop-title sm', text: isV ? 'Open your stall' : 'Hungry? Head to the street' }),
-      h('p', { class: 'coop-sub', text: isV ? 'Customers will walk up and place orders. Build each plate and serve it (E to interact, mouse to look).' : 'Walk up to the stall, choose your puris, flavour and spice, then eat when it is served.' }),
+      h('p', { class: 'coop-sub', text: isV ? 'Prepare and serve just ONE puri for the current customer. Their next request arrives only after they eat.' : 'Choose your first flavour, eat one puri, then tell Bhaiya your extra preferences for the next.' }),
       h('button', { class: 'coop-btn primary', 'data-testid': 'enter-game-btn', text: isV ? 'Enter the stall' : 'Enter the street', onclick: enterGame }),
     ]));
   }
@@ -209,11 +225,13 @@
     hideRoot();
     if (C.mode === 'vendor') { vendorSetup(); g.start(); }
     else customerSetup();
+    send({ t: 'ready' });
   }
 
   /* =====================  VENDOR  ===================== */
   let vendorPanel, lastSnap = 0;
   function vendorSetup() {
+    document.body.classList.add('coop-vendor');
     const pp = PP();
     while (pp.gy.length < 3) pp.gy.push({ x: -5, z: -1.7, user: null });
     const P = pp.vy.prototype, J = pp.jv.prototype;
@@ -223,8 +241,8 @@
     P.serve = function (t) {
       const f = this.front(); const r = oServe.call(this, t);
       if (r && f && f.human) {
-        sendTo(f.pid, { k: 'served', res: { pay: r.pay, tip: r.tip, ok: r.ok, count: r.count, mood: r.mood, react: r.react, q: t.quality, a: t.accuracy, sat: t.satisfaction, issues: t.issues || {}, lines: f.order.lines } });
-        toast(f.cfg.label + ' got their plate: ' + r.count + ' puris');
+        sendTo(f.pid, { k: 'served', res: { pay: r.pay, tip: r.tip, ok: r.ok, count: 1, mood: r.mood, react: r.react, q: t.quality, a: t.accuracy, sat: t.satisfaction, issues: t.issues || {}, lines: f.order.lines } });
+        toast(f.cfg.label + ' received a puri');
       }
       return r;
     };
@@ -236,19 +254,32 @@
     window.__coop.onAtCounter = (c) => { sendTo(c.pid, { k: 'counter' }); toast(c.cfg.label + ' is at the counter'); };
     vendorPanel = h('div', { id: 'coop-vpanel', 'data-testid': 'vendor-coop-panel' });
     document.body.appendChild(vendorPanel);
-    setInterval(renderVendorPanel, 700);
+    setInterval(() => { vendorRoomSync(); renderVendorPanel(); }, 700);
     renderVendorPanel();
   }
   function humans() { return G().customers.list.filter((c) => c.human); }
   function renderVendorPanel() {
     if (!vendorPanel) return;
-    const rows = humans().map((c) => `<li><b>${c.cfg.label}</b><span>${({ arriving: 'walking up', queued: 'in line', approaching: 'stepping up', ordering: c.awaitOrder ? 'choosing...' : 'ordering', waiting: 'waiting', toEat: 'sitting', eating: 'eating', reacting: 'reacting', leaving: 'leaving' })[c.state] || c.state}</span></li>`).join('');
-    const ppl = (C.room ? C.room.players : []).filter((p) => p.role === 'customer').map((p) => p.name).join(', ');
-    vendorPanel.innerHTML = `<div class="vp-h">Co-op room <b data-testid="vendor-room-code">${C.code || ''}</b></div><div class="vp-s">Customers: ${ppl || 'none'}</div><ul>${rows}</ul>`;
+    vendorPanel.replaceChildren();
+    const active = C.room && C.room.players.find((p) => p.pid === C.room.turn);
+    vendorPanel.appendChild(h('div', { class: 'vp-h', text: 'Co-op room ' }, [h('b', { 'data-testid': 'vendor-room-code', text: C.code || '' })]));
+    vendorPanel.appendChild(h('div', { class: 'vp-s', 'data-testid': 'vendor-current-turn', text: active ? 'Current turn: ' + active.name + ' · puri ' + (active.eaten + 1) : 'Waiting for customers...' }));
+    const list = h('ul', { 'data-testid': 'vendor-customer-list' });
+    humans().filter((c) => c.state !== 'leaving').forEach((c) => {
+      const state = ({ arriving: 'walking up', queued: 'seated by the stall', approaching: 'stepping up', ordering: c.awaitOrder ? 'choosing...' : 'ordering', waiting: 'waiting for food', toEat: 'going to eat', eating: 'eating', reacting: 'reacting' })[c.state] || c.state;
+      list.appendChild(h('li', { 'data-testid': 'vendor-guest-' + c.pid }, [h('b', { text: c.cfg.label }), h('span', { text: state })]));
+      if (c.specNote) list.appendChild(h('li', { class: 'vp-note', 'data-testid': 'vendor-customer-note', text: 'Bhaiya: ' + c.specNote }));
+    });
+    vendorPanel.appendChild(list);
   }
   function vendorRoomSync() {
     const ids = new Set((C.room.players || []).map((p) => p.pid));
     humans().forEach((c) => { if (!ids.has(c.pid) && c.state !== 'leaving') { c.awaitOrder = false; G().customers.leave(c, 'sad', 'Bye!'); } });
+    if (G().state === 'playing') {
+      // Ready guests sit on the bench in room order until their turn comes.
+      C.room.players.filter((p) => p.role === 'customer' && p.ready && !p.ended)
+        .forEach((p) => spawnHuman(p.pid, p.name));
+    }
   }
   function spawnHuman(pid, name) {
     const g = G(), pp = PP();
@@ -258,10 +289,13 @@
     c.cfg = Object.assign({}, c.cfg, { label: name });
     c.lastMeter = ''; c.drawMeter(1);
     c.maxPatience = c.patience = 420;
-    c.group.position.set(22 + humans().length * 1.6, 0.16, -1.7);
-    c.group.rotation.y = -Math.PI / 2; c.anim = 'walk';
+    const place = g.customers.queue.length;
+    const seat = place ? pp.waitingSeats[place - 1] || pp.waitingLine[place - 1 - pp.waitingSeats.length] : { x: 2.1, z: -1.7 };
+    c.group.position.set(seat.x, pp.za(seat.z), seat.z);
+    c.group.rotation.y = Math.PI;
+    c.state = place ? 'queued' : 'arriving'; c.anim = place ? 'idle' : 'walk';
     g.sm.scene.add(c.group); g.customers.list.push(c); g.customers.version++;
-    toast(name + ' is walking up to the stall');
+    toast(name + (place ? ' is waiting by the stall' : ' is coming to the counter'));
   }
   function vendorMsg(from, d) {
     const g = G(), pp = PP();
@@ -271,19 +305,14 @@
     else if (d.k === 'order') {
       const c = humans().find((x) => x.pid === from && x.awaitOrder);
       if (!c) return;
-      const lines = (d.lines || []).slice(0, 4).filter((l) => FLAVOURS[l.recipe] && l.qty > 0);
-      let left = MAX_PURIS; const specs = []; const kinds = new Set();
-      for (const l of lines) {
-        const notes = (l.notes || []).map((id) => pp.wi[id]).filter(Boolean);
-        for (let i = 0; i < Math.min(l.qty | 0, left); i++) specs.push(pp.ty(l.recipe, notes));
-        left -= Math.min(l.qty | 0, left); kinds.add(l.recipe + (l.notes || []).join());
-      }
-      if (!specs.length) return;
-      const anyNotes = lines.some((l) => (l.notes || []).length);
-      c.order = pp.Ls(specs, kinds.size > 1 ? 'mixed' : anyNotes ? 'custom' : 'plain');
+      const one = (d.lines || [])[0];
+      if (!one || !FLAVOURS[one.recipe] || one.qty !== 1) return;
+      const notes = (one.notes || []).map((id) => pp.wi[id]).filter(Boolean);
+      c.order = pp.Ls([pp.ty(one.recipe, notes)], notes.length ? 'custom' : 'plain');
+      c.specNote = String(one.note || '').slice(0, 120);
       const ex = (c.order.count - 4) * 40 * c.cfg.patience; c.maxPatience += ex; c.patience += ex;
       c.awaitOrder = false; c.orderT = 0; c.shown = false; g.customers.version++;
-      toast(c.cfg.label + ' ordered ' + c.order.count + ' puris');
+      toast(c.cfg.label + ' ordered one ' + FLAVOURS[one.recipe].name + ' puri' + (c.specNote ? ' · ' + c.specNote : ''));
     } else if (d.k === 'eatdone') {
       const c = humans().find((x) => x.pid === from && (x.state === 'eating' || x.state === 'toEat'));
       if (!c) return;
@@ -306,11 +335,11 @@
       p: +Math.max(0, c.patience / c.maxPatience).toFixed(2), b: c._bub || null, en: c._en || 0, ek: c._ek || '',
       q: g.customers.queue.indexOf(c), cnt: c.order ? c.order.count : 0,
     }));
-    sendTo('customers', { k: 'snap', st: g.state, pp: Math.max(5, Math.round(g.economy.price / 4)), v: { x: +p.position.x.toFixed(2), z: +p.position.z.toFixed(2), yaw: +p.yaw.toFixed(2), sp: +p.speed.toFixed(2) }, c: list });
+    sendTo('customers', { k: 'snap', st: g.state, pp: Math.max(5, Math.round(g.economy.price / 4)), v: { x: +p.position.x.toFixed(2), z: +p.position.z.toFixed(2), yaw: +p.yaw.toFixed(2), sp: +p.speed.toFixed(2), carry: !!g.objects.carrying }, c: list });
   }
 
   /* =====================  CUSTOMER  ===================== */
-  const U = { phase: 'idle', order: [{ recipe: 'classic', qty: 2, chana: true, chutney: 'normal', masala: 'normal' }], left: 0, total: 0, res: null, stars: 0, seen: false, lostT: 0, look: { yaw: 0, pitch: 0 }, cam: null, eatCnt: 0 };
+  const U = { phase: 'idle', order: { recipe: 'classic', chana: true, chutney: 'normal', masala: 'normal' }, nextPref: null, total: 1, res: null, seen: false, lostT: 0, look: { yaw: 0, pitch: 0 }, cam: null };
   let hud, modal;
   function customerSetup() {
     document.body.classList.add('coop-customer');
@@ -338,26 +367,27 @@
     if (!hud) return;
     const s = C.snap, m = me(); let body = '';
     const room = `<div class="hud-room">Room <b data-testid="customer-room-code">${C.code}</b></div>`;
-    if (s && s.st !== 'playing' && s.st !== 'menu') body = '<div class="hud-banner">The vendor is on a break...</div>';
-    else if (U.phase === 'idle') body = `<div class="hud-banner"><b>Hungry?</b> Walk up to the stall to order.</div><button class="coop-btn primary hud-act" data-testid="walk-to-stall-btn" id="hud-walk">Walk up to the stall</button>`;
+    const active = C.room && C.room.players.find((p) => p.pid === C.room.turn);
+    const vendor = C.room && C.room.players.find((p) => p.role === 'vendor');
+    if (C.room && C.room.turn !== C.pid) body = `<div class="hud-banner" data-testid="waiting-player-banner">Seated by the stall · <b>${active ? active.name : 'your friend'}</b> is ordering. You have eaten ${((C.room.players.find((p) => p.pid === C.pid) || {}).eaten || 0)}.</div>`;
+    else if (U.phase === 'turnwait') body = '<div class="hud-banner" data-testid="waiting-player-banner">Passing the turn...</div>';
+    else if (!vendor || !vendor.ready) body = '<div class="hud-banner" data-testid="waiting-vendor-banner">Waiting for the vendor to enter the stall...</div>';
+    else if (s && s.st !== 'playing' && s.st !== 'menu') body = '<div class="hud-banner">The vendor is on a break...</div>';
+    else if (U.phase === 'idle') body = `<div class="hud-banner" data-testid="active-turn-banner"><b>Your turn!</b> You'll walk to the counter automatically.</div>`;
     else if (U.phase === 'walking') {
       const q = m ? m.q : 0;
-      body = `<div class="hud-banner" data-testid="customer-status">${m && m.s === 'queued' ? `In line, ${q} ahead of you...` : 'Walking up to the stall...'}</div>`;
+      body = `<div class="hud-banner" data-testid="customer-status">${m && m.s === 'queued' ? `Seated by the stall · ${q} ahead of you` : 'Walking up to the stall...'}</div>`;
     } else if (U.phase === 'waiting') {
-      body = `<div class="hud-banner" data-testid="customer-status">Order in! Your vendor is preparing ${U.total} puri${U.total > 1 ? 's' : ''}...</div><div class="hud-bar"><i id="hud-pat" style="width:${m ? Math.round(m.p * 100) : 100}%"></i></div><small class="hud-hint">Patience: if it runs out you walk away hungry.</small>`;
-    } else if (U.phase === 'done') {
-      body = `<div class="hud-banner" data-testid="customer-status">${U.doneText || 'All done!'}</div><button class="coop-btn primary hud-act" data-testid="order-again-btn" id="hud-again">Order again</button>`;
+      body = `<div class="hud-banner" data-testid="customer-status">${s?.v?.carry ? 'Your plate is coming outside…' : 'Your puri is being prepared…'}</div><div class="hud-bar"><i id="hud-pat" style="width:${m ? Math.round(m.p * 100) : 100}%"></i></div>`;
     }
     hud.innerHTML = room + body;
-    const w = $('hud-walk'); if (w) w.onclick = () => { sendTo('vendor', { k: 'spawn' }); setPhase('walking'); chime([523, 659]); };
-    const a = $('hud-again'); if (a) a.onclick = () => { U.res = null; sendTo('vendor', { k: 'spawn' }); setPhase('walking'); };
   }
 
   function showCenter(title, btn, fn) {
-    if (!modal) { modal = h('div', { id: 'coop-modal' }); document.body.appendChild(modal); }
+    if (!modal) { modal = h('div', { id: 'coop-modal', 'data-testid': 'customer-modal' }); document.body.appendChild(modal); }
     modal.className = 'show';
     modal.innerHTML = '';
-    modal.appendChild(h('div', { class: 'coop-card' }, [h('h2', { class: 'coop-title sm', text: title }), h('button', { class: 'coop-btn primary', text: btn, onclick: fn })]));
+    modal.appendChild(h('div', { class: 'coop-card' }, [h('h2', { class: 'coop-title sm', text: title }), h('button', { class: 'coop-btn primary', 'data-testid': 'customer-modal-action', text: btn, onclick: fn })]));
   }
   const closeModal = () => { modal.className = ''; modal.innerHTML = ''; };
 
@@ -371,21 +401,26 @@
         else if (!m.ao && U.phase === 'ordering' && modal.className === 'show' && U.submitted) { /* wait */ }
         if (U.phase === 'ordering' && !m.ao) { /* order accepted */ }
       }
-      if (U.phase === 'waiting') { const pb = $('hud-pat'); if (pb && m) pb.style.width = Math.round(m.p * 100) + '%'; }
-      else if (U.phase === 'walking') { const st = $('coop-hud') && $('coop-hud').querySelector('[data-testid="customer-status"]'); if (st && m) st.textContent = m.s === 'queued' ? `In line, ${m.q} ahead of you...` : 'Walking up to the stall...'; }
+      if (U.phase === 'waiting') {
+        const pb = $('hud-pat'); if (pb && m) pb.style.width = Math.round(m.p * 100) + '%';
+        const status = $('coop-hud')?.querySelector('[data-testid="customer-status"]');
+        if (status) status.textContent = d.v?.carry ? 'Your plate is coming outside…' : 'Your puri is being prepared…';
+      }
+      else if (U.phase === 'walking') { const st = $('coop-hud') && $('coop-hud').querySelector('[data-testid="customer-status"]'); if (st && m) st.textContent = m.s === 'queued' ? `Seated by the stall · ${m.q} ahead of you` : 'Walking up to the stall...'; }
       if (!hud.dataset.st || hud.dataset.st !== d.st) { hud.dataset.st = d.st; renderHud(); }
     } else if (d.k === 'served') {
-      U.res = d.res; U.eatCnt = d.res.count; startEating();
+      U.res = d.res; startEating();
     } else if (d.k === 'left') {
       if (U.phase === 'walking' || U.phase === 'waiting' || U.phase === 'ordering') {
-        closeModal(); U.doneText = d.timeout ? 'You waited too long and walked off hungry.' : 'You left the stall.'; setPhase('done');
+        closeModal(); toast(d.timeout ? 'Your order timed out. Try this puri again.' : 'Your order was interrupted. Try again.', true); setPhase('idle'); maybeAutoSpawn();
       }
     }
   }
 
   function openMenu() {
     U.phase = 'ordering'; U.submitted = false; renderHud(); chime([784, 988]);
-    modal.className = 'show'; modal.innerHTML = ''; modal.appendChild(menuCard());
+    if (U.nextPref) { U.order = { ...U.nextPref }; placeSingleOrder(); return; }
+    modal.className = 'show'; modal.innerHTML = ''; modal.appendChild(singleMenuCard());
   }
   const totalQty = () => U.order.reduce((a, l) => a + l.qty, 0);
   function menuCard() {
@@ -441,6 +476,7 @@
 
   /* ---- eating ---- */
   function startEating() {
+    return showSinglePuri();
     closeModal(); U.phase = 'eating'; renderHud(); chime([880, 1047, 1319]);
     const r = U.res;
     const flavs = []; U.order.forEach((l) => { for (let i = 0; i < l.qty; i++) flavs.push(l.recipe); });
@@ -493,6 +529,117 @@
     modal.appendChild(card);
   }
 
+  /* Co-op only: each visit orders exactly one puri. Extras are requested AFTER it is eaten. */
+  function singleMenuCard() {
+    const card = h('div', { class: 'coop-card first-order', 'data-testid': 'order-menu' });
+    const draw = () => card.replaceChildren(
+      h('div', { class: 'coop-eyebrow', text: 'At the counter · first puri' }),
+      h('h2', { class: 'coop-title sm', text: 'Pick your first flavour' }),
+      h('p', { class: 'coop-sub', text: 'The vendor will prepare one puri. Ask for extras after you eat it.' }),
+      h('div', { class: 'chips fl', 'data-testid': 'first-flavour-options' }, Object.keys(FLAVOURS).map((k) => h('button', {
+        class: 'chip' + (U.order.recipe === k ? ' on' : ''), 'aria-pressed': String(U.order.recipe === k),
+        'data-testid': `flavour-${k}-0`, onclick: () => { U.order.recipe = k; draw(); },
+      }, [h('b', { text: FLAVOURS[k].name }), h('small', { text: FLAVOURS[k].blurb })]))),
+      h('div', { class: 'menu-foot' }, [
+        h('div', { class: 'tot', 'data-testid': 'order-total', text: '1 puri · about ₹' + (C.snap ? C.snap.pp : 5) }),
+        h('button', { class: 'coop-btn primary', 'data-testid': 'place-order-btn', text: 'Order this puri', onclick: placeSingleOrder }),
+      ])
+    );
+    draw(); return card;
+  }
+  function placeSingleOrder() {
+    const l = U.nextPref || U.order;
+    const notes = [];
+    if (l.recipe !== 'sweet' && !l.chana) notes.push('noChana');
+    if (l.chutney === 'none') notes.push('noChutney'); else if (l.chutney === 'extra') notes.push('extraChutney');
+    if (l.masala === 'extra') notes.push('extraMasala');
+    U.order = { ...l }; U.nextPref = null; U.submitted = true;
+    sendTo('vendor', { k: 'order', lines: [{ recipe: l.recipe, qty: 1, notes, note: l.note || '' }] });
+    closeModal(); setPhase('waiting'); chime([659, 784]);
+  }
+  function showSinglePuri() {
+    closeModal(); U.phase = 'eating'; renderHud(); chime([880, 1047, 1319]);
+    const r = U.res;
+    const card = h('div', { class: 'coop-card eatcard', 'data-testid': 'eat-card' });
+    const say = h('div', { class: 'say', 'data-testid': 'eat-say', text: 'Tap the puri to eat it!' });
+    const plate = h('div', { class: 'plate', 'data-testid': 'eat-plate' });
+    const pu = h('button', { class: 'puri', 'data-testid': 'puri-0', 'aria-label': 'Eat this puri' }, [h('i', { style: 'background:' + FLAVOURS[U.order.recipe].col })]);
+    const bite = () => {
+      if (pu.classList.contains('gone')) return;
+      pu.classList.add('gone'); crunch();
+      say.textContent = ({ classic: 'Ahh, that kick!', mint: 'So fresh!', sweet: 'Mmm, sweet!', xspicy: 'Whoa, fire!' })[U.order.recipe];
+      if (U.order.recipe === 'xspicy') card.classList.add('shake');
+      setTimeout(openSpecifications, 500);
+    };
+    pu.onclick = bite; plate.appendChild(pu);
+    card.append(
+      h('div', { class: 'coop-eyebrow', text: 'Your plate is ready' }),
+      h('h2', { class: 'coop-title sm', text: 'One puri, one bite' }),
+      h('p', { class: 'coop-sub', 'data-testid': 'plate-result', text: `Vendor quality ${Math.round((r.q || 0) * 100)}% · accuracy ${Math.round((r.a || 0) * 100)}% · you paid ₹${r.pay}` }),
+      plate, say,
+      h('button', { class: 'coop-btn primary', 'data-testid': 'eat-next-btn', text: 'Eat this puri', onclick: bite })
+    );
+    modal.className = 'show eat'; modal.replaceChildren(card);
+  }
+  function openSpecifications() {
+    U.phase = 'specs';
+    const pref = { ...U.order, note: '' };
+    const eaten = (C.room.players.find((p) => p.pid === C.pid) || {}).eaten || 0;
+    const card = h('div', { class: 'coop-card specs', 'data-testid': 'spec-modal-container', role: 'dialog', 'aria-modal': 'true' });
+    const options = (label, key, vals) => {
+      const wrap = h('div', { class: 'spec-group' }, [h('div', { class: 'coop-lab', text: label })]);
+      const row = h('div', { class: 'chips' });
+      vals.forEach(([value, title]) => {
+        const btn = h('button', { class: 'chip sm' + (pref[key] === value ? ' on' : ''),
+          'aria-pressed': String(pref[key] === value), 'data-testid': `spec-${key}-${String(value)}`, text: title,
+          onclick: () => { pref[key] = value; [...row.children].forEach((b) => { b.classList.toggle('on', b === btn); b.setAttribute('aria-pressed', String(b === btn)); }); },
+        });
+        row.appendChild(btn);
+      });
+      wrap.appendChild(row); return wrap;
+    };
+    const note = h('textarea', { id: 'spec-note', class: 'coop-in spec-note', maxlength: 120, rows: 2,
+      placeholder: 'e.g. Bhaiya, a little more mint please', 'data-testid': 'spec-custom-note-input' });
+    const submit = (finish) => {
+      if (U.phase !== 'specs' || !C.ws || C.ws.readyState !== 1) return;
+      pref.note = note.value.trim();
+      U.nextPref = finish ? null : { ...pref };
+      U.phase = 'turnwait'; closeModal(); renderHud();
+      send({ t: 'turn', finish, prefs: finish ? null : pref }); chime([784, 988, 1175]);
+    };
+    card.append(
+      h('div', { class: 'coop-eyebrow', text: `Puri #${eaten} enjoyed · co-op only` }),
+      h('h2', { class: 'coop-title sm', text: 'One more? Tell Bhaiya how.' }),
+      h('p', { class: 'coop-sub', text: 'Your choices and note will be used for your next puri, after the next player takes their turn.' }),
+      options('Choose your next flavour / spice', 'recipe', Object.keys(FLAVOURS).map((k) => [k, FLAVOURS[k].name])),
+      options('Chickpeas', 'chana', [[true, 'Add'], [false, 'No chickpeas']]),
+      options('Chutney', 'chutney', [['none', 'None'], ['normal', 'Normal'], ['extra', 'Extra']]),
+      options('Masala', 'masala', [['normal', 'Normal'], ['extra', 'Extra']]),
+      h('label', { class: 'coop-lab', for: 'spec-note', text: 'Anything else? (optional)' }), note,
+      h('div', { class: 'spec-actions' }, [
+        h('button', { class: 'coop-btn primary', 'data-testid': 'spec-submit-next-turn-btn', disabled: eaten >= MAX_PURIS ? 'true' : null, text: 'Order my next puri', onclick: () => submit(false) }),
+        h('button', { class: 'coop-btn ghost', 'data-testid': 'spec-finish-round-btn', text: 'I’m done eating', onclick: () => submit(true) }),
+      ])
+    );
+    modal.className = 'show'; modal.replaceChildren(card); note.focus();
+  }
+  function showFinal() {
+    if (!C.room || !C.room.finished || root.dataset.final === C.code) return;
+    root.dataset.final = C.code; root.style.display = 'flex'; root.replaceChildren(); closeModal();
+    const card = h('div', { class: 'coop-card finale', 'data-testid': 'game-summary-card' });
+    card.append(
+      h('div', { class: 'coop-eyebrow', text: 'Co-op round complete' }),
+      h('h2', { class: 'coop-title', text: 'That was a good round!' }),
+      h('p', { class: 'coop-sub', 'data-testid': 'final-score-puri-count', text: `${C.room.history.length} puris served, one by one.` }),
+      h('div', { class: 'final-players', 'data-testid': 'final-player-scores' }, C.room.players.filter((p) => p.role === 'customer').map((p) => h('div', { text: `${p.name} · ${p.eaten} puris` }))),
+      h('div', { class: 'coop-lab', text: 'Bhaiya’s next-puri requests' }),
+      h('ol', { class: 'final-notes', 'data-testid': 'all-specifications-timeline' }, C.room.history.map((event) => h('li', { text: `${event.name}: ${event.recipe} puri · ${event.next_request || 'finished'}` })))
+    );
+    if (location.pathname.startsWith('/game/')) card.appendChild(h('a', { href: '/downloads/pani-puri-queue-game-updated.zip', download: 'pani-puri-queue-game-updated.zip', class: 'coop-btn primary download-btn', 'data-testid': 'btn-download-game-zip', text: 'Download complete game (.zip)' }));
+    card.appendChild(h('button', { class: 'coop-link', 'data-testid': 'btn-play-again', text: 'Back to main menu', onclick: () => { location.href = location.pathname; } }));
+    root.appendChild(card);
+  }
+
   /* ---- customer render frame ---- */
   const lerp = (a, b, k) => a + (b - a) * k;
   const lerpAng = (a, b, k) => { let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI; if (d < -Math.PI) d += Math.PI * 2; return a + d * k; };
@@ -524,7 +671,7 @@
     const cam = g.sm.camera, s = C.snap, pp = PP();
     const t = performance.now();
     if (s) {
-      syncEnt(g, 'vendor', { x: s.v.x, z: s.v.z, ry: s.v.yaw + Math.PI, w: s.v.sp > 0.3 ? 1 : 0, an: 'idle', f: 0 }, C.room ? ((C.room.players.find((p) => p.role === 'vendor') || {}).name || 'Vendor') + ' · Vendor' : 'Vendor', true, dt);
+      syncEnt(g, 'vendor', { x: s.v.x, z: s.v.z, ry: s.v.yaw + Math.PI, w: s.v.sp > 0.3 ? 1 : 0, an: 'idle', f: s.v.carry ? 1 : 0 }, C.room ? ((C.room.players.find((p) => p.role === 'vendor') || {}).name || 'Vendor') + ' · Vendor' : 'Vendor', true, dt);
       s.c.forEach((e) => { if (e.id !== C.pid) { const pl = C.room && C.room.players.find((p) => p.pid === e.id); syncEnt(g, e.id, e, pl ? pl.name : 'Guest', false, dt); } });
     }
     for (const key in C.ents) {
@@ -581,6 +728,9 @@
         h('span', { text: 'Play Co-op with Friends' }),
       ]);
       sb.after(b);
+      if (location.pathname.startsWith('/game/')) {
+        b.after(h('a', { href: '/downloads/pani-puri-queue-game-updated.zip', download: 'pani-puri-queue-game-updated.zip', class: 'menu-download mm-only', 'data-testid': 'menu-download-game-zip', text: '↓  Download complete game (.zip)' }));
+      }
     }, 300);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
