@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#1b0f0a" />
+    <title>Pani Puri Simulator</title>
+            <link href="./fonts/fonts.css" rel="stylesheet" />
+    <script type="module" crossorigin src="./assets/index-sector09.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-sector09.css">
+    <link rel="stylesheet" href="./assets/ui-clean.css">
+    <script defer src="./assets/ui-clean.js"></script>
+    <link rel="stylesheet" href="./assets/menu-aaa.css">
+    <script defer src="./assets/menu-aaa.js"></script>
+    <link rel="preload" as="image" href="./assets/img/logo.webp">
+    <link rel="stylesheet" href="./assets/coop.css">
+    <script src="./assets/coop-config.js"></script>
+    <script defer src="./assets/coop.js"></script>
+  </head>
+  <body>
+    <canvas id="game-canvas" data-testid="game-canvas"></canvas>
+
+    <div id="loading-screen" class="screen" data-testid="loading-screen">
+      <div class="loader-card">
+        <div class="loader-puri"><span></span></div>
+        <h1 class="logo">Pani Puri <em>Simulator</em></h1>
+        <div class="progress"><div id="progress-bar" data-testid="loading-progress-bar"></div></div>
+        <p id="loading-label">Setting up the stall...</p>
+      </div>
+    </div>
+
+    <div id="start-screen" class="screen hidden" data-testid="start-screen">
+      <div class="start-panel">
+        
+        <h1 class="logo big">Pani Puri <em>Simulator</em></h1>
+        <p class="tagline">Customers walk in from the street. Serve them and grow your business!</p>
+        <div class="start-actions">
+          <button id="start-button" class="btn" data-testid="start-game-button">Start Exploring</button>
+          <button id="sound-toggle" class="btn-ghost" data-testid="sound-toggle-button">Sound: On</button>
+          <button id="music-toggle" class="btn-ghost" data-testid="music-toggle-button">Music: Off</button>
+        </div>
+        <ul class="controls" id="controls-desktop" data-testid="controls-help">
+          <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</li>
+          <li><kbd>Mouse</kbd> Look</li>
+          <li><kbd>E</kbd> Interact (hold E to pour pani)</li>
+          <li><kbd>1</kbd>-<kbd>4</kbd> Select pani</li>
+          <li><kbd>Q</kbd> Throw away the puri in hand</li>
+          <li><kbd>B</kbd> Market, upgrades &amp; report</li>
+          <li><kbd>G</kbd> Goals &amp; progress</li>
+          <li><kbd>V</kbd> Street map &amp; travel</li>
+          <li><kbd>K</kbd> Soft music on/off</li>
+          <li><kbd>Esc</kbd> Release mouse</li>
+        </ul>
+        <ul class="controls hidden" id="controls-touch">
+          <li>Left thumb: joystick to move</li>
+          <li>Right thumb: swipe to look</li>
+          <li>Interact button: tap to act, hold to pour pani</li>
+          <li>Bin button: throw away the puri in hand</li>
+          <li>Best in landscape</li>
+        </ul>
+        <p id="webgl-error" class="error hidden" data-testid="webgl-error"></p>
+      </div>
+    </div>
+
+    <div id="hud" class="hidden" data-testid="hud">
+      <div id="pg-strip" data-testid="progress-strip-root"></div>
+      <div id="pg-banner" class="pg-banner" data-testid="event-banner"></div>
+      <div id="crosshair" class="crosshair" data-testid="crosshair"></div>
+      <div id="interact-hint" class="interact-hint hidden" data-testid="interact-hint"></div>
+      <div id="lock-hint" class="lock-hint hidden" data-testid="lock-hint">Click the game to look around &middot; <kbd>Esc</kbd> releases the mouse</div>
+      <div id="fps" class="fps hidden" data-testid="fps-counter"></div>
+
+      <div id="money-panel" data-testid="money-panel">
+        <div class="money-label">Cash balance</div>
+        <div id="money-value" class="money-value" data-testid="money-value">₹0</div>
+        <div id="biz-label" class="money-biz" data-testid="business-today"></div>
+        <div id="pending-label" class="money-pending" data-testid="cash-pending">Cash tray ₹0</div>
+        <div id="day-label" class="money-day" data-testid="day-timer">Day 1</div>
+        <div class="money-meta"><span id="price-label" data-testid="price-per-plate">₹20 / plate</span><span id="served-label" data-testid="served-count">0 served</span></div>
+      </div>
+
+      <div id="inventory" class="inventory" data-testid="inventory-panel"></div>
+      <div id="customer-card" class="customer-card hidden" data-testid="customer-card"></div>
+      <div id="tickets" data-testid="order-tickets"></div>
+      <div id="popups" data-testid="popups"></div>
+      <div id="prompt" class="prompt hidden" data-testid="serve-prompt"></div>
+
+      <div id="daily-panel" class="hidden" data-testid="daily-stats"></div>
+      <div id="order-card" class="order-card hidden" data-testid="order-card"></div>
+      <div id="steps-panel" class="steps-panel" data-testid="steps-panel"></div>
+      <div id="result-card" class="result-card hidden" data-testid="result-card"></div>
+
+      <div class="hud-hint"><kbd>E</kbd> interact &middot; <kbd>1-4</kbd> pani &middot; <kbd>Q</kbd> bin puri &middot; <kbd>T</kbd> tutorial &middot; <kbd>B</kbd> market &amp; upgrades &middot; <kbd>G</kbd> goals &middot; <kbd>V</kbd> street map &middot; <kbd>N</kbd> daily stats &middot; <kbd>K</kbd> music &middot; <kbd>M</kbd> sound &middot; <kbd>F3</kbd> stats</div>
+    </div>
+
+    <div id="touch-controls" class="hidden" data-testid="touch-controls">
+      <div id="joystick" class="joystick" data-testid="touch-joystick"><div id="joystick-knob"></div></div>
+      <button id="interact-btn" class="touch-btn serve" data-testid="touch-interact-button">Interact</button>
+      <button id="putback-btn" class="touch-btn putback hidden" data-testid="touch-putback-button">Bin puri</button>
+      <button id="shop-btn" class="touch-btn shop" data-testid="touch-shop-button">Market</button>
+      <button id="pg-goals-btn" class="touch-btn pg-t1" data-testid="touch-goals-button">Goals</button>
+      <button id="pg-map-btn" class="touch-btn pg-t2" data-testid="touch-map-button">Map</button>
+      <button id="daily-btn" class="touch-btn daily" data-testid="touch-stats-button">Stats</button>
+    </div>
+
+    <div id="rotate-hint" class="rotate-hint" data-testid="rotate-hint">Rotate your phone to landscape for the best view</div>
+
+    <div id="day-screen" class="screen hidden" data-testid="day-screen"></div>
+
+    <div id="shop-screen" class="screen hidden" data-testid="shop-screen">
+      <div class="biz-panel">
+        <div class="biz-head">
+          <div>
+            <p class="eyebrow">Sector 08 &middot; Business</p>
+            <h2 class="logo">Run your <em>stall</em></h2>
+          </div>
+          <div class="biz-stats" data-testid="biz-stats">
+            <div class="biz-chip main"><span>Cash balance</span><b id="shop-money" data-testid="shop-money"></b></div>
+            <div class="biz-chip"><span>Cash tray</span><b id="biz-tray" data-testid="biz-tray"></b></div>
+            <div class="biz-chip"><span>Sales today</span><b id="biz-sales" data-testid="biz-sales"></b></div>
+            <div class="biz-chip"><span>Ingredients</span><b id="biz-exp" data-testid="biz-expenses"></b></div>
+            <div class="biz-chip"><span>Profit</span><b id="biz-profit" data-testid="biz-profit"></b></div>
+          </div>
+        </div>
+        <div class="biz-bar">
+          <div id="shop-tabs" class="biz-tabs" role="tablist">
+            <button data-tab="market" class="on" data-testid="tab-market">Market &amp; stock</button>
+            <button data-tab="upgrades" data-testid="tab-upgrades">Stall upgrades</button>
+            <button data-tab="report" data-testid="tab-report">Business report</button>
+          </div>
+          <button id="biz-collect" class="btn-ghost sm" data-testid="collect-tray-button">Cash tray empty</button>
+        </div>
+        <div id="biz-toast" class="biz-toast" data-testid="shop-toast"></div>
+        <div id="shop-list" class="biz-body" data-testid="shop-list"></div>
+        <button id="shop-close" class="btn" data-testid="shop-close-button">Back to the stall</button>
+      </div>
+    </div>
+
+  </body>
+</html>

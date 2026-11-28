@@ -1,0 +1,12 @@
+{
+  "name": "pani-puri-simulator-sector09",
+  "version": "1.0.0",
+  "description": "Pani Puri Simulator (offline copy) - Sector 09",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
