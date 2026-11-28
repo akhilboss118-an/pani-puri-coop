@@ -1,3 +1,17 @@
+# v10 - Stall hours
+- Open/Close board beside the stall (west side): green OPEN or red CLOSED, with a light on top.
+- Working hours are 3 PM - 8 PM. Before that (9 AM - 3 PM game time, about 4 real minutes) the stall is CLOSED, no customers come, and you do prep work: peel potatoes (peeling table), fry puris, boil and mash potato/chickpeas, prepare pani water and chutney, wipe counter and set leaf plates. Each task adds stock for the afternoon.
+- A clock + status pill sits at the top of the screen. After all prep is done you can skip to 3 PM. At 8 PM the day ends as before.
+- Code: end of the main bundle ("STALL HOURS"), assets/shift.css.
+
+# v9
+- Random funny tip under the loading bar (`assets/loading.js`).
+- Intro can be skipped by tap/key on repeat visits (`assets/intro.js`, flag `littleHeartsIntroSeen` in localStorage).
+- Synthesized street-market ambience during loading (no audio files; browsers start it after the first tap/key).
+
+# Loading screen (v8)
+- Generated stall background (`assets/img/loading-bg.jpg`) plus a pani-puri animation: three puris get filled with green pani drops while the bar loads. Code: `assets/loading.css`, markup in `index.html`.
+
 # Intro splash (v7)
 - On launch a "A LITTLE HEARTS PRODUCTION" splash plays for ~6 s: the heart-shaped Little Hearts logo zooms in, the title fades in, then "Developed by AkhilBoss" is typed out and everything fades into the game.
 - Code: `assets/intro.js`, `assets/intro.css`, `assets/img/little-hearts-logo.png`, markup at the top of `index.html` body.

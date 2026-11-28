@@ -41797,6 +41797,321 @@ const RS = {
   });
 }
 
+/* ===== STALL HOURS: open/close board, 3 PM - 8 PM service, prep work before opening ===== */
+const SH = {
+  phase: "closed",
+  day: -1,
+  closedT: 0,
+  CLOSED_LEN: 240,
+  OPEN_MIN: 900,
+  START_MIN: 540,
+  tasks: [],
+  cur: null,
+  peel: false,
+  boardOpen: null,
+  hudKey: "",
+  last: 0,
+  t: 0,
+  closed() {
+    return this.phase === "closed" && !window.__coop?.state?.inGame;
+  },
+  minutes(e) {
+    return this.phase === "closed"
+      ? this.START_MIN + (this.closedT / this.CLOSED_LEN) * (this.OPEN_MIN - this.START_MIN)
+      : this.OPEN_MIN + Math.min(1, (e.daily.time || 0) / e.dayLen) * 300;
+  },
+  fmt(m) {
+    m = Math.floor(m);
+    const h = Math.floor(m / 60) % 24,
+      mm = m % 60;
+    return `${h % 12 || 12}:${String(mm).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
+  },
+  freshTasks() {
+    return [
+      { id: "peel", label: "Peel potatoes", x: RS.stationStand.x, z: RS.stationStand.z, r: 1.9, dur: 0, done: false, color: "#8fe05a" },
+      { id: "fry", label: "Fry puris", x: -2.4, z: 3.4, r: 2.2, dur: 6, done: false, prog: 0, color: "#ffb347", give: { puris: 24 } },
+      { id: "mash", label: "Boil & mash potato, chickpeas", x: 0, z: 4.2, r: 2.2, dur: 6, done: false, prog: 0, color: "#f2d16b", give: { potato: 6, chana: 6 } },
+      { id: "pani", label: "Prepare pani water & chutney", x: 2.4, z: 3.4, r: 2.2, dur: 6, done: false, prog: 0, color: "#6fe0a0", give: { mintLeaves: 6, tamarind: 6, spices: 4, chutney: 6, water: 6 } },
+      { id: "clean", label: "Wipe counter & set leaf plates", x: 0, z: 2.2, r: 2.0, dur: 4, done: false, prog: 0, color: "#7bd0e8", give: { serving: 12 } },
+    ];
+  },
+  allDone() {
+    return this.tasks.every((t) => t.done);
+  },
+  addStock(g, give) {
+    const e = g.economy;
+    for (const k in give) if (e.stock[k] !== undefined) e.stock[k] = Math.min(e.cap(k), e.stock[k] + give[k]);
+    try {
+      g.objects.inventory.version++;
+      g.objects.syncVisuals(true);
+    } catch {}
+    e.save();
+    g.ui.setEconomy(e);
+  },
+  completeTask(g, t, extra) {
+    t.done = true;
+    this.cur = null;
+    if (t.give) this.addStock(g, t.give);
+    if (extra) this.addStock(g, extra);
+    g.audio.upgrade();
+    g.ui.popup(`${t.label}: done!`, this.allDone() ? "Prep complete - the stall opens at 3:00 PM" : "Stock updated for the afternoon");
+    this.hudKey = "";
+  },
+  begin(g) {
+    this.phase = "closed";
+    this.closedT = 0;
+    this.cur = null;
+    this.peel = false;
+    this.tasks = this.freshTasks();
+    this.hudKey = "";
+    g.ui.popup("Stall is CLOSED", "Prep until 3:00 PM - peel potatoes, fry puris, make pani");
+  },
+  openStall(g) {
+    this.phase = "open";
+    this.cur = null;
+    this.hudKey = "";
+    for (const c of g.customers.list) c.group.visible = true;
+    g.audio.bell();
+    g.ui.popup("Stall is OPEN!", "Serving hours: 3:00 PM - 8:00 PM", false);
+  },
+  mkBoard(g) {
+    const sc = g.sm.scene,
+      grp = new Qt();
+    const wood = I("#5a3a22"),
+      dark = I("#3a2416");
+    for (const x of [-0.85, 0.85]) {
+      const p = new dt(new we(0.06, 0.06, 2.3, 10), dark);
+      p.position.set(x, 1.15, 0);
+      p.castShadow = true;
+      grp.add(p);
+    }
+    const frame = new dt(new sn(1.9, 1.05, 0.08), wood);
+    frame.position.set(0, 1.85, 0);
+    frame.castShadow = true;
+    grp.add(frame);
+    const [c, x] = Yn(512, 288);
+    this.cv = c;
+    this.cx = x;
+    this.tex = new rs(c);
+    this.tex.colorSpace = ve;
+    this.tex.anisotropy = 4;
+    const mat = new qe({ map: this.tex, toneMapped: false });
+    const front = new dt(new _n(1.76, 0.93), mat);
+    front.position.set(0, 1.85, 0.045);
+    const back = front.clone();
+    back.position.z = -0.045;
+    back.rotation.y = Math.PI;
+    grp.add(front, back);
+    this.glow = new dt(new $e(0.07, 10, 8), new qe({ color: "#ff3b30" }));
+    this.glow.position.set(0, 2.5, 0);
+    grp.add(this.glow);
+    grp.position.set(-3.1, 0.16, -0.6);
+    sc.add(grp);
+    this.board = grp;
+    this.drawBoard(this.phase === "open");
+  },
+  drawBoard(open) {
+    if (!this.cx) return;
+    const x = this.cx;
+    this.boardOpen = open;
+    x.fillStyle = open ? "#12512c" : "#5c1410";
+    x.fillRect(0, 0, 512, 288);
+    x.strokeStyle = open ? "#ffe9b0" : "#ffd6c9";
+    x.lineWidth = 8;
+    x.strokeRect(10, 10, 492, 268);
+    x.fillStyle = open ? "#b8ff9a" : "#ffb3a6";
+    x.textAlign = "center";
+    x.textBaseline = "middle";
+    x.font = `92px "Rozha One", Georgia, serif`;
+    x.fillText(open ? "OPEN" : "CLOSED", 256, 110);
+    x.fillStyle = "#fff1d6";
+    x.font = `34px Hind, Arial, sans-serif`;
+    x.fillText("Open daily 3 PM - 8 PM", 256, 200);
+    x.font = `26px Hind, Arial, sans-serif`;
+    x.fillText(open ? "Fresh pani puri - come in!" : "Prepping potatoes & puris", 256, 242);
+    this.tex.needsUpdate = true;
+    if (this.glow) this.glow.material.color.set(open ? "#39ff6a" : "#ff3b30");
+  },
+  mkBeacons(g) {
+    this.beacons = {};
+    for (const t of this.tasks) {
+      const m = new qe({ color: t.color, transparent: true, opacity: 0.85 });
+      const ring = new dt(new mi(0.7, 0.05, 8, 32), m);
+      ring.rotation.x = Math.PI / 2;
+      const pil = new dt(
+        new we(0.3, 0.3, 6, 16, 1, true),
+        new qe({ color: t.color, transparent: true, opacity: 0.18, depthWrite: false, side: Ie }),
+      );
+      pil.position.y = 3;
+      const grp = new Qt();
+      grp.add(ring, pil);
+      grp.position.set(t.x, 0.2, t.z);
+      grp.visible = false;
+      g.sm.scene.add(grp);
+      this.beacons[t.id] = { grp, ring };
+    }
+  },
+  dist(g, t) {
+    const p = g.player.position;
+    return Math.hypot(p.x - t.x, p.z - t.z);
+  },
+  interact(g) {
+    if (!this.closed() || RS.active) return false;
+    const near = this.tasks.filter((t) => !t.done && this.dist(g, t) < t.r).sort((a, b) => this.dist(g, a) - this.dist(g, b))[0];
+    if (!near) return false;
+    if (near.id === "peel") {
+      this.cur = near;
+      this.peel = true;
+      RS.active = true;
+      RS.beginPeel();
+    } else {
+      this.cur = near;
+      g.ui.popup(near.label, "Stay close until the bar fills");
+    }
+    return true;
+  },
+  hud() {
+    if (this.el) return this.el;
+    const el = document.createElement("div");
+    el.id = "shift-hud";
+    el.setAttribute("data-testid", "shift-hud");
+    el.innerHTML =
+      '<div class="sh-top"><span class="sh-dot" id="sh-dot"></span><b id="sh-clock" data-testid="game-clock"></b><em id="sh-status" data-testid="stall-status"></em></div>' +
+      '<div class="sh-prep hidden" id="sh-prep" data-testid="prep-panel"><div class="sh-title">Morning prep</div><ul id="sh-list"></ul><div class="sh-bar"><i id="sh-bar-fill"></i></div><small id="sh-hint"></small><button id="sh-skip" class="hidden" data-testid="skip-to-open-button">Skip to 3:00 PM</button></div>';
+    document.body.appendChild(el);
+    el.querySelector("#sh-skip").addEventListener("click", () => {
+      const g = window.__game;
+      if (g && this.closed() && this.allDone()) this.openStall(g);
+    });
+    this.el = el;
+    return el;
+  },
+  renderHud(g, e) {
+    const el = this.hud(),
+      closed = this.closed(),
+      m = this.minutes(e);
+    const clock = this.fmt(m),
+      open = this.phase === "open";
+    const q = (id) => el.querySelector("#" + id);
+    q("sh-clock").textContent = clock;
+    q("sh-status").textContent = open ? "OPEN · until 8:00 PM" : "CLOSED · opens 3:00 PM";
+    el.classList.toggle("is-open", open);
+    const prep = q("sh-prep");
+    prep.classList.toggle("hidden", !closed);
+    const day = document.getElementById("day-label");
+    if (day) {
+      const s = `Day ${e.daily.day} · ${clock} · ${open ? "OPEN" : "CLOSED"}`;
+      if (day.textContent !== s) day.textContent = s;
+    }
+    if (!closed) return;
+    const key = this.tasks.map((t) => (t.done ? 1 : 0)).join("") + "|" + (this.cur ? this.cur.id : "");
+    if (key !== this.hudKey) {
+      this.hudKey = key;
+      q("sh-list").innerHTML = this.tasks
+        .map((t) => `<li class="${t.done ? "done" : this.cur === t ? "act" : ""}" data-testid="prep-task-${t.id}"><span></span>${t.label}</li>`)
+        .join("");
+      q("sh-skip").classList.toggle("hidden", !this.allDone());
+    }
+    const c = this.cur;
+    q("sh-bar-fill").style.width = c && c.dur ? `${Math.round((c.prog / c.dur) * 100)}%` : "0%";
+    const near = this.tasks.find((t) => !t.done && this.dist(g, t) < t.r);
+    q("sh-hint").textContent = this.allDone()
+      ? "All prep done. Wait for 3 PM or skip ahead."
+      : c && c.dur && this.dist(g, c) >= c.r
+        ? `Go back to the glowing spot to keep working: ${c.label}`
+        : near && !c
+          ? `Press E / Interact: ${near.label}`
+          : "Walk to a glowing spot and press E";
+  },
+  frame(g) {
+    const now = performance.now(),
+      dt_ = Math.min(0.1, (now - (this.last || now)) / 1e3);
+    this.last = now;
+    this.t += dt_;
+    if (!this.board) return;
+    const e = g.economy;
+    const coop = window.__coop?.state?.inGame;
+    if (g.state === pe.PLAYING && !coop && this.day !== e.daily.day) {
+      this.day = e.daily.day;
+      if ((e.daily.time || 0) > 0) {
+        this.phase = "open";
+        this.tasks = this.freshTasks();
+        this.tasks.forEach((t) => (t.done = true));
+      } else this.begin(g);
+    }
+    if (this.boardOpen !== (this.phase === "open" || !!coop)) this.drawBoard(this.phase === "open" || !!coop);
+    if (this.glow) this.glow.scale.setScalar(1 + Math.sin(this.t * 4) * 0.2);
+    const closed = this.closed();
+    for (const c of g.customers.list) c.group.visible = !closed;
+    for (const t of this.tasks) {
+      const b = this.beacons && this.beacons[t.id];
+      if (b) {
+        b.grp.visible = closed && !t.done && g.state === pe.PLAYING && !RS.active;
+        b.ring.scale.setScalar(1 + Math.sin(this.t * 3) * 0.12);
+      }
+    }
+    if (g.state !== pe.PLAYING) {
+      this.hud().classList.add("hidden");
+      return;
+    }
+    this.hud().classList.remove("hidden");
+    if (closed) {
+      this.closedT += dt_;
+      if (this.closedT >= this.CLOSED_LEN) this.openStall(g);
+      const c = this.cur;
+      if (c && c.dur && !RS.active && this.dist(g, c) < c.r) {
+        c.prog += dt_;
+        if (c.prog >= c.dur) this.completeTask(g, c);
+      }
+    }
+    this.renderHud(g, e);
+  },
+};
+{
+  const shHook = (C, n, f) => {
+    const o = C.prototype[n];
+    C.prototype[n] = function (...a) {
+      return f.call(this, o, ...a);
+    };
+  };
+  const _away2 = P9.away;
+  P9.away = function () {
+    return SH.closed() || _away2.call(this);
+  };
+  const _finish = RS.finishDay;
+  RS.finishDay = function () {
+    if (!SH.peel) return _finish.call(this);
+    const g = this.g;
+    SH.peel = false;
+    this.active = false;
+    this.phase = "idle";
+    this.hold = false;
+    this.hudEl.classList.add("hidden");
+    this.peeler.visible = false;
+    const t = SH.cur || SH.tasks.find((x) => x.id === "peel");
+    SH.completeTask(g, t, { potato: 8 });
+  };
+  shHook(tb, "init", async function (o) {
+    await o.call(this);
+    SH.begun = true;
+    SH.tasks = SH.freshTasks();
+    SH.mkBoard(this);
+    SH.mkBeacons(this);
+    window.__shift = SH;
+  });
+  shHook(tb, "tick", function (o) {
+    o.call(this);
+    SH.begun && SH.frame(this);
+  });
+  shHook(tb, "interact", function (o) {
+    if (this.state === pe.PLAYING && SH.interact(this)) return;
+    o.call(this);
+  });
+  shHook(tb, "openShop", function (o, day) {
+    o.call(this, day);
+  });
+}
+
 window.__pp = { vy, jv, tb, Ls, ty, wi, ta, es, gy, mkPerson, za, Wo, pe, P9, waitingSeats: WAITING_SEATS, waitingLine: WAITING_LINE };
 const Qc = new tb(document.getElementById("game-canvas"));
 

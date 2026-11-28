@@ -9,3 +9,5 @@
 @keyframes introFade{to{opacity:1}}
 @keyframes introCaret{50%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#introLogo,#introTitle{animation-duration:.01s}}
+#introSkip{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));padding:8px 18px;border-radius:999px;border:1px solid rgba(159,192,255,.5);background:rgba(5,15,50,.5);color:#cfe0ff;font-family:'Hind',sans-serif;font-weight:600;letter-spacing:.14em;font-size:12px;cursor:pointer;opacity:0;animation:introFade .4s ease .8s forwards;transition:background-color .2s ease}
+#introSkip:hover{background-color:rgba(60,130,255,.35)}

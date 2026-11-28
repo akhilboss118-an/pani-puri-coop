@@ -7,6 +7,8 @@
     <title>Pani Puri Simulator</title>
             <link href="./fonts/fonts.css" rel="stylesheet" />
     <link rel="stylesheet" href="./assets/intro.css">
+    <link rel="stylesheet" href="./assets/loading.css">
+    <link rel="preload" as="image" href="./assets/img/loading-bg.jpg">
     <link rel="preload" as="image" href="./assets/img/little-hearts-logo.png">
     <script type="module" crossorigin src="./assets/index-sector09.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-sector09.css">
@@ -23,16 +25,18 @@
     <link rel="stylesheet" href="./assets/queue-review.css">
     <link rel="stylesheet" href="./assets/upgrade-shop.css">
     <link rel="stylesheet" href="./assets/daily-login.css">
+    <link rel="stylesheet" href="./assets/shift.css">
     <script defer src="./assets/daily-login.js"></script>
   </head>
   <body>
     <div id="intro" aria-hidden="true" data-testid="intro-splash"><div class="iwrap"><img id="introLogo" src="./assets/img/little-hearts-logo.png" alt="Little Hearts logo" data-testid="intro-logo"><div id="introTitle" data-testid="intro-title">A LITTLE HEARTS PRODUCTION</div><div id="introSub" data-testid="intro-subtitle"><span id="introType"></span><i class="caret"></i></div></div></div>
     <script src="./assets/intro.js"></script>
+    <script defer src="./assets/loading.js"></script>
     <canvas id="game-canvas" data-testid="game-canvas"></canvas>
 
     <div id="loading-screen" class="screen" data-testid="loading-screen">
       <div class="loader-card">
-        <div class="loader-puri"><span></span></div>
+        <div class="pp-row" aria-hidden="true" data-testid="loading-animation"><div class="pp"><div class="drop"></div><div class="puri"><i></i></div></div><div class="pp"><div class="drop"></div><div class="puri"><i></i></div></div><div class="pp"><div class="drop"></div><div class="puri"><i></i></div></div></div>
         <h1 class="logo">Pani Puri <em>Simulator</em></h1>
         <div class="progress"><div id="progress-bar" data-testid="loading-progress-bar"></div></div>
         <p id="loading-label">Setting up the stall...</p>

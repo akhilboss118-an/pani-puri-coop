@@ -1,0 +1,17 @@
+#loading-screen.screen{background:linear-gradient(rgba(20,10,6,.45),rgba(20,10,6,.78)),url(./img/loading-bg.jpg) center/cover no-repeat,#1b0f0a}
+#loading-screen.screen .loader-card{background:rgba(27,15,10,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,241,214,.18);border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.pp-row{display:flex;justify-content:center;gap:22px;height:96px;margin:26px auto 14px;align-items:flex-end}
+.pp{position:relative;width:52px;height:96px;animation:ppBob 1.8s ease-in-out infinite}
+.pp:nth-child(2){animation-delay:.3s}.pp:nth-child(3){animation-delay:.6s}
+.pp .puri{position:absolute;bottom:0;left:0;width:52px;height:46px;border-radius:50% 50% 46% 46%;background:radial-gradient(circle at 35% 30%,#f7cf86,#c9852f 72%);box-shadow:0 8px 14px rgba(0,0,0,.5);overflow:hidden}
+.pp .puri:before{content:"";position:absolute;left:50%;top:5px;width:16px;height:9px;margin-left:-8px;border-radius:50%;background:#4a2a0c}
+.pp .puri i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(#9be15d,#5fb02f);animation:ppFill 1.8s ease-in-out infinite;opacity:.85}
+.pp:nth-child(2) .puri i,.pp:nth-child(2) .drop{animation-delay:.3s}.pp:nth-child(3) .puri i,.pp:nth-child(3) .drop{animation-delay:.6s}
+.pp .drop{position:absolute;left:50%;top:0;width:10px;height:14px;margin-left:-5px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:#7ed348;box-shadow:inset -2px -2px 0 rgba(0,0,0,.15);animation:ppDrop 1.8s cubic-bezier(.5,0,.8,.6) infinite}
+@keyframes ppDrop{0%{transform:translateY(-6px) scale(.6);opacity:0}15%{opacity:1;transform:translateY(0) scale(1)}55%{transform:translateY(38px) scale(1);opacity:1}62%,100%{transform:translateY(42px) scale(.2);opacity:0}}
+@keyframes ppFill{0%,50%{height:0}80%,100%{height:62%}}
+@keyframes ppBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.pp,.pp .drop,.pp .puri i{animation-duration:4s}}
+#loading-tip{margin-top:14px;min-height:2.6em;font-size:.92rem;font-style:italic;color:#ffd98a;line-height:1.35;transition:opacity .35s ease}
+#loading-tip.swap{opacity:0}
+#loading-tip:before{content:"TIP · ";font-style:normal;font-weight:600;letter-spacing:.12em;font-size:.72rem;color:#9be15d}
