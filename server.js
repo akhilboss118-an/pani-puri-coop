@@ -102,6 +102,7 @@ function newClient(sock) {
     } else if (m.t === 'to' && r && r.started && !r.finished) {
       const d = m.d || {}, k = d.k, v = vendor(r);
       if (k === 'snap' && me.role === 'vendor') r.players.filter((p) => p.role === 'customer' && p.ready).forEach((p) => out(p, { t: 'msg', from: me.pid, d }));
+      else if (k === 'mv' && me.role === 'customer' && v && Number.isFinite(d.dx) && Number.isFinite(d.dz)) out(v, { t: 'msg', from: me.pid, d: { k: 'mv', dx: Math.max(-1, Math.min(1, d.dx)), dz: Math.max(-1, Math.min(1, d.dz)) } });
       else if (k === 'spawn' && me.pid === r.turn && r.phase === 'ready' && v && v.ready) {
         r.phase = 'walking'; update(r); out(v, { t: 'msg', from: me.pid, d });
       } else if (k === 'order' && me.pid === r.turn && r.phase === 'walking' && v) {

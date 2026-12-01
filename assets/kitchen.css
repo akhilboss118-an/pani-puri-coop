@@ -1,0 +1,85 @@
+/* v14 kitchen: slim bar + docked station panel */
+#kc-bar,#kc-panel{font-family:Hind,Arial,sans-serif;color:#fff1d6;-webkit-tap-highlight-color:transparent}
+#kc-bar.hidden,#kc-panel.hidden{display:none!important}
+#kc-bar{position:fixed;right:12px;top:12px;z-index:31;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;background:rgba(27,15,10,.88);border:1px solid rgba(255,210,63,.4);box-shadow:0 4px 14px rgba(0,0,0,.4);backdrop-filter:blur(8px)}
+.kc-gas{display:flex;align-items:center;gap:6px;padding:0 8px 0 4px;font:700 13px "Lilita One",Hind,sans-serif;letter-spacing:.4px;color:#ffd23f}
+.kc-gas .gauge{width:46px;height:10px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden}
+.kc-gas .gauge i{display:block;height:100%;width:100%;background:#4fe07f;transition:width .3s,background-color .3s}
+.kc-gas.low .gauge i{background:#ff6b57}
+.kc-gas.low{color:#ff9a8a}
+.kc-chip{min-height:44px;min-width:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px 10px;border-radius:14px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff1d6;cursor:pointer;font:600 11px Hind,Arial,sans-serif;transition:background-color .15s,transform .15s,border-color .15s}
+.kc-chip b{font:400 13px "Lilita One",Hind,sans-serif;letter-spacing:.3px}
+.kc-chip:active{transform:scale(.95)}
+.kc-chip.t-ok{border-color:#4fe07f;background:rgba(79,224,127,.18)}
+.kc-chip.t-wait{border-color:#ffd23f}
+.kc-chip.t-warn{border-color:#ffa23a;background:rgba(255,162,58,.2);animation:kcPulse 1s ease-in-out infinite}
+.kc-chip.t-bad{border-color:#ff6b57;background:rgba(255,80,60,.25)}
+.kc-chip.cur{outline:2px solid #ffd23f;outline-offset:1px}
+@keyframes kcPulse{50%{transform:scale(1.05)}}
+
+#kc-panel{position:fixed;z-index:60;display:flex;flex-direction:column;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(27,15,10,.96);border:1px solid rgba(255,210,63,.45);box-shadow:0 0 40px rgba(0,0,0,.55);overflow-y:auto;overscroll-behavior:contain;right:0;top:0;bottom:0;width:min(540px,56vw);border-radius:18px 0 0 18px}
+@media (max-aspect-ratio:1/1){#kc-panel{left:0;right:0;top:auto;bottom:0;width:auto;height:min(82vh,760px);border-radius:18px 18px 0 0}}
+@media (max-height:520px) and (min-aspect-ratio:1/1){#kc-panel{width:min(520px,64vw);padding:6px 10px;gap:5px}}
+.kc-head{display:flex;align-items:center;gap:8px}
+.kc-head h3{margin:0;font:400 20px "Lilita One",Hind,sans-serif;color:#ffd23f;letter-spacing:.4px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kc-x{width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.12);color:#fff1d6;font-size:22px;cursor:pointer}
+.kc-chips{display:flex;gap:6px}
+.kc-chips .kc-chip{flex:1}
+.kc-prompt{min-height:42px;padding:8px 12px;border-radius:12px;background:rgba(255,210,63,.14);border:1px solid rgba(255,210,63,.4);font-weight:600;font-size:15px;line-height:1.25}
+.kc-prompt.bad{background:rgba(255,80,60,.22);border-color:#ff6b57}
+.kc-prompt.warn{background:rgba(255,162,58,.2);border-color:#ffa23a}
+.kc-prompt.ok{background:rgba(79,224,127,.18);border-color:#4fe07f}
+.kc-stage{border-radius:14px;overflow:hidden;background:linear-gradient(#3b2418,#2a1a10);border:1px solid rgba(255,255,255,.1);position:relative}
+.kc-stage svg{display:block;width:100%;height:auto;max-height:40vh}
+@media (max-height:520px) and (min-aspect-ratio:1/1){.kc-stage svg{max-height:34vh}}
+.kc-meters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kc-meter{font-size:12px;color:#d9c9a8}
+.kc-meter .lab{display:flex;justify-content:space-between;margin-bottom:3px;font-weight:600}
+.kc-meter .lab b{color:#fff1d6}
+.kc-track{position:relative;height:14px;border-radius:8px;overflow:hidden;background:#4a3326}
+.kc-track .z{position:absolute;top:0;bottom:0}
+.kc-track .mk{position:absolute;top:-2px;bottom:-2px;width:4px;margin-left:-2px;background:#fff;border-radius:2px;box-shadow:0 0 6px #000;transition:left .12s linear}
+.kc-knob{display:grid;grid-template-columns:auto repeat(4,1fr);gap:6px;align-items:center}
+.kc-knob span{font:400 14px "Lilita One",Hind,sans-serif;color:#ffd23f}
+.kc-btn{min-height:52px;padding:6px 8px;border-radius:14px;border:2px solid rgba(255,210,63,.55);background:rgba(255,210,63,.12);color:#fff1d6;font:600 14px Hind,Arial,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1;transition:background-color .15s,transform .15s,border-color .15s;touch-action:manipulation}
+.kc-btn small{font:500 11px Hind,Arial,sans-serif;color:#d9c9a8}
+.kc-btn:active{transform:scale(.96)}
+.kc-btn.on{background:#ffd23f;color:#3a1a08;border-color:#ffd23f}
+.kc-btn.on small{color:#5a3a22}
+.kc-btn.go{background:rgba(79,224,127,.22);border-color:#4fe07f}
+.kc-btn[disabled]{opacity:.45}
+.kc-btn.danger{border-color:#ff6b57;background:rgba(255,80,60,.2)}
+.kc-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+@media (max-width:420px){.kc-actions{grid-template-columns:repeat(2,1fr)}}
+.kc-tray{display:flex;align-items:stretch;gap:6px}
+.kc-tray .slots{flex:1;display:flex;gap:6px}
+.kc-slot{flex:1;min-height:46px;border-radius:12px;border:2px dashed rgba(255,255,255,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:#d9c9a8;line-height:1.1;text-align:center;padding:2px}
+.kc-slot.full{border-style:solid;border-color:#ffd23f;background:rgba(255,210,63,.12);color:#fff1d6}
+.kc-slot.ready{border-color:#4fe07f;background:rgba(79,224,127,.18)}
+.kc-slot b{font:400 13px "Lilita One",Hind,sans-serif}
+.kc-tray .kc-btn{min-width:110px}
+.kc-toast{position:absolute;left:8px;right:8px;top:8px;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.72);font-weight:600;font-size:13px;text-align:center;opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .2s;pointer-events:none}
+.kc-toast.show{opacity:1;transform:none}
+.kc-toast.bad{background:rgba(160,30,20,.9)}
+.kc-pause{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);font:400 22px "Lilita One",Hind,sans-serif;color:#ffd23f}
+#kc-panel.paused .kc-pause{display:flex}
+
+/* svg animation */
+.kc-flame{transition:transform .25s;transform-origin:230px 200px;animation:kcFlick .22s ease-in-out infinite alternate}
+@keyframes kcFlick{from{transform:scale(var(--fx,1),var(--fy,0)) skewX(-2deg)}to{transform:scale(calc(var(--fx,1)*.93),calc(var(--fy,0)*1.08)) skewX(2deg)}}
+.kc-bub{animation:kcBub 1s ease-in infinite;opacity:0}
+.kc-svg{--bub:0;--steam:0;--smoke:0}
+.kc-svg .kc-bub{opacity:var(--bub)}
+@keyframes kcBub{0%{transform:translateY(8px) scale(.6)}100%{transform:translateY(-12px) scale(1.1)}}
+.kc-steam{opacity:var(--steam);animation:kcSteam 2.2s ease-out infinite}
+.kc-smoke{opacity:var(--smoke);animation:kcSteam 1.6s ease-out infinite}
+@keyframes kcSteam{0%{transform:translateY(8px)}100%{transform:translateY(-22px)}}
+.kc-lid{transition:transform .35s}
+.kc-tool.hint{filter:drop-shadow(0 0 5px #ffd23f)}
+.kc-shake{animation:kcShake .35s}
+@keyframes kcShake{20%{transform:translateX(-4px)}60%{transform:translateX(4px)}}
+@media (prefers-reduced-motion:reduce){.kc-flame,.kc-bub,.kc-steam,.kc-smoke,.kc-chip.t-warn{animation:none}}
+
+/* keep the kitchen bar clear of other HUD on small screens */
+html.is-touch #kc-bar{top:8px;right:8px;padding:4px 6px}
+html.is-touch .kc-gas .gauge{width:34px}

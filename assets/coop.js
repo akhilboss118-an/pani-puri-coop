@@ -188,17 +188,21 @@
         if (!v) { showCenter('The vendor left the room.', 'Back to menu', () => location.reload()); return; }
         if (C.room.turn === C.pid && C.room.phase === 'ready' && U.phase === 'turnwait') setPhase('idle');
         else renderHud();
-        maybeAutoSpawn();
+        maybeApproach();
       }
       return;
     }
     if (C.room.started) onStart(); else showScreen('lobby');
   }
 
-  function maybeAutoSpawn() {
-    if (!C.inGame || C.mode !== 'customer' || U.phase !== 'idle' || !C.room ||
-        C.room.turn !== C.pid || C.room.phase !== 'ready' ||
-        !C.room.players.some((p) => p.role === 'vendor' && p.ready)) return;
+  const COUNTER = { x: 0, z: -1.7 };
+  function myTurnReady() {
+    return C.inGame && C.mode === 'customer' && U.phase === 'idle' && C.room && C.room.turn === C.pid && C.room.phase === 'ready' &&
+      C.room.players.some((p) => p.role === 'vendor' && p.ready);
+  }
+  function maybeApproach() {
+    const m = me();
+    if (!myTurnReady() || !m || m.s !== 'free' || Math.hypot(m.x - COUNTER.x, m.z - COUNTER.z) > 1.6) return;
     setPhase('walking');
     sendTo('vendor', { k: 'spawn' });
     chime([523, 659]);
@@ -248,9 +252,17 @@
     };
     const oLeave = P.leave;
     P.leave = function (t, e, n, i) {
-      if (t.human && !t.leftSent) { t.leftSent = true; sendTo(t.pid, { k: 'left', timeout: !!i, mood: e }); }
+      if (t.human && !t.forceLeave) {
+        if (t.spot) { t.spot.user = null; t.spot = null; }
+        t.state = 'free'; t.ready = false; t.food = false; t.anim = 'idle'; t.order = null; t.awaitOrder = false;
+        t.setMood('content', true); t.setBubble(null);
+        if (!t.served) sendTo(t.pid, { k: 'left', timeout: !!i, mood: e });
+        this.version++;
+        return;
+      }
       return oLeave.call(this, t, e, n, i);
     };
+    window.__coop.moveFree = moveFree;
     window.__coop.onAtCounter = (c) => { sendTo(c.pid, { k: 'counter' }); toast(c.cfg.label + ' is at the counter'); };
     vendorPanel = h('div', { id: 'coop-vpanel', 'data-testid': 'vendor-coop-panel' });
     document.body.appendChild(vendorPanel);
@@ -266,7 +278,7 @@
     vendorPanel.appendChild(h('div', { class: 'vp-s', 'data-testid': 'vendor-current-turn', text: active ? 'Current turn: ' + active.name + ' · puri ' + (active.eaten + 1) : 'Waiting for customers...' }));
     const list = h('ul', { 'data-testid': 'vendor-customer-list' });
     humans().filter((c) => c.state !== 'leaving').forEach((c) => {
-      const state = ({ arriving: 'walking up', queued: 'seated by the stall', approaching: 'stepping up', ordering: c.awaitOrder ? 'choosing...' : 'ordering', waiting: 'waiting for food', toEat: 'going to eat', eating: 'eating', reacting: 'reacting' })[c.state] || c.state;
+      const state = ({ arriving: 'walking up', queued: 'seated by the stall', approaching: 'stepping up', ordering: c.awaitOrder ? 'choosing...' : 'ordering', waiting: 'waiting for food', toEat: 'going to eat', eating: 'eating', reacting: 'reacting', free: 'by the stall' })[c.state] || c.state;
       list.appendChild(h('li', { 'data-testid': 'vendor-guest-' + c.pid }, [h('b', { text: c.cfg.label }), h('span', { text: state })]));
       if (c.specNote) list.appendChild(h('li', { class: 'vp-note', 'data-testid': 'vendor-customer-note', text: 'Bhaiya: ' + c.specNote }));
     });
@@ -274,7 +286,7 @@
   }
   function vendorRoomSync() {
     const ids = new Set((C.room.players || []).map((p) => p.pid));
-    humans().forEach((c) => { if (!ids.has(c.pid) && c.state !== 'leaving') { c.awaitOrder = false; G().customers.leave(c, 'sad', 'Bye!'); } });
+    humans().forEach((c) => { if (!ids.has(c.pid) && c.state !== 'leaving') { c.awaitOrder = false; c.forceLeave = true; G().customers.leave(c, 'sad', 'Bye!'); } });
     if (G().state === 'playing') {
       // Ready guests sit on the bench in room order until their turn comes.
       C.room.players.filter((p) => p.role === 'customer' && p.ready && !p.ended)
@@ -289,20 +301,30 @@
     c.cfg = Object.assign({}, c.cfg, { label: name });
     c.lastMeter = ''; c.drawMeter(1);
     c.maxPatience = c.patience = 420;
-    const place = g.customers.queue.length;
-    const seat = place ? pp.waitingSeats[place - 1] || pp.waitingLine[place - 1 - pp.waitingSeats.length] : { x: 2.1, z: -1.7 };
+    const seat = pp.waitingSeats[humans().length % pp.waitingSeats.length];
     c.group.position.set(seat.x, pp.za(seat.z), seat.z);
     c.group.rotation.y = Math.PI;
-    c.state = place ? 'queued' : 'arriving'; c.anim = place ? 'idle' : 'walk';
+    c.state = 'free'; c.anim = 'idle';
     g.sm.scene.add(c.group); g.customers.list.push(c); g.customers.version++;
-    toast(name + (place ? ' is waiting by the stall' : ' is coming to the counter'));
+    toast(name + ' is by the stall');
   }
   function vendorMsg(from, d) {
     const g = G(), pp = PP();
     const pl = (C.room.players || []).find((p) => p.pid === from);
     if (!pl) return;
-    if (d.k === 'spawn') spawnHuman(from, pl.name);
-    else if (d.k === 'order') {
+    if (d.k === 'spawn') {
+      spawnHuman(from, pl.name);
+      const c = humans().find((x) => x.pid === from && x.state === 'free');
+      if (!c) return;
+      Object.assign(c, { served: false, reaction: null, humanDone: false, order: null, ready: false, awaitOrder: false, shown: false, t0: 0, orderT: 0, leftSent: false, waited: 0, mv: null });
+      c.maxPatience = c.patience = 420;
+      c.setMood('content', false); c.setBubble(null);
+      c.state = 'approaching'; c.anim = 'walk'; g.customers.version++;
+      toast(c.cfg.label + ' is stepping up to the counter');
+    } else if (d.k === 'mv') {
+      const c = humans().find((x) => x.pid === from);
+      if (c) c.mv = { dx: +d.dx || 0, dz: +d.dz || 0, t: performance.now() };
+    } else if (d.k === 'order') {
       const c = humans().find((x) => x.pid === from && x.awaitOrder);
       if (!c) return;
       const one = (d.lines || [])[0];
@@ -325,6 +347,16 @@
       const c = humans().find((x) => x.pid === from && x.state !== 'leaving');
       if (c && !c.served) { c.awaitOrder = false; g.customers.leave(c, 'sad', 'Maybe later'); }
     }
+  }
+  function moveFree(c, dt) {
+    const mv = c.mv, p = c.group.position;
+    if (c.human && mv && performance.now() - mv.t < 450 && (mv.dx || mv.dz)) {
+      const len = Math.hypot(mv.dx, mv.dz) || 1, sp = 2.7;
+      p.x = Math.max(-14, Math.min(16, p.x + (mv.dx / len) * sp * dt));
+      p.z = Math.max(-3, Math.min(5, p.z + (mv.dz / len) * sp * dt));
+      c.group.rotation.y = lerpAng(c.group.rotation.y, Math.atan2(mv.dx, mv.dz), Math.min(1, dt * 10));
+      c.walking = true; c.anim = 'walk';
+    } else { c.walking = false; c.anim = 'idle'; }
   }
   function vendorFrame(g, dt) {
     const now = performance.now(); if (now - lastSnap < 100) return; lastSnap = now;
@@ -353,12 +385,70 @@
     window.addEventListener('pointerup', () => { drag = null; });
     window.addEventListener('pointermove', (e) => {
       if (!drag) return;
-      U.look.yaw = Math.max(-1.5, Math.min(1.5, U.look.yaw - (e.clientX - drag.x) * 0.005));
+      if (U.fy != null) U.fy -= (e.clientX - drag.x) * 0.005;
+      else U.look.yaw = Math.max(-1.5, Math.min(1.5, U.look.yaw - (e.clientX - drag.x) * 0.005));
       U.look.pitch = Math.max(-0.5, Math.min(0.45, U.look.pitch - (e.clientY - drag.y) * 0.004));
       drag = { x: e.clientX, y: e.clientY };
     });
     g.sm.camera.rotation.order = 'YXZ';
+    buildControls();
     setPhase('idle');
+  }
+  const keys = new Set();
+  let ctrl, lastMv = '';
+  const ARROW = '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M12 4l8 10h-5v6H9v-6H4z"/></svg>';
+  function buildControls() {
+    const pad = h('div', { id: 'coop-dpad', 'data-testid': 'customer-dpad', 'aria-label': 'Walking D-pad' });
+    [['up', 'Walk forward', 'dpad-up'], ['left', 'Step left', 'dpad-left'], ['right', 'Step right', 'dpad-right'], ['down', 'Walk back', 'dpad-down']].forEach(([k, label, tid]) => {
+      const b = h('button', { class: 'dp ' + k, 'aria-label': label, 'data-testid': tid, html: ARROW });
+      const on = (e) => { e.preventDefault(); e.stopPropagation(); keys.add(k); b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (x) { /* */ } };
+      const off = (e) => { e.stopPropagation(); keys.delete(k); b.classList.remove('on'); };
+      b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
+      b.addEventListener('contextmenu', (e) => e.preventDefault());
+      pad.appendChild(b);
+    });
+    pad.appendChild(h('div', { class: 'dp mid' }));
+    ctrl = h('div', { id: 'coop-ctrl', 'data-testid': 'customer-controls' }, [
+      h('div', { id: 'coop-guide', 'data-testid': 'stall-guide' }, [h('span', { class: 'ga', html: ARROW }), h('span', { class: 'gt', 'data-testid': 'stall-guide-text', text: 'Stall' })]),
+      h('div', { class: 'ctrl-btns' }, [
+        h('button', { class: 'coop-btn sm', 'data-testid': 'change-role-btn', text: 'Change role', onclick: () => leaveGame(true) }),
+        h('button', { class: 'coop-btn sm danger', 'data-testid': 'leave-game-btn', text: 'Leave game', onclick: () => leaveGame(false) }),
+      ]),
+    ]);
+    document.body.appendChild(pad); document.body.appendChild(ctrl);
+    const map = { arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down', arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right' };
+    window.addEventListener('keydown', (e) => {
+      const k = map[e.key.toLowerCase()]; if (!k || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) return;
+      keys.add(k); e.preventDefault();
+    });
+    window.addEventListener('keyup', (e) => { const k = map[e.key.toLowerCase()]; if (k) keys.delete(k); });
+    window.addEventListener('blur', () => keys.clear());
+    setInterval(sendMove, 100);
+  }
+  function leaveGame(changeRole) {
+    const ok = window.confirm(changeRole
+      ? 'Change role? You will leave this room and can create or join a room to pick Vendor or Customer again.'
+      : 'Leave the game? Your customer will walk away from the stall.');
+    if (!ok) return;
+    send({ t: 'leave' });
+    setTimeout(() => { location.href = location.pathname + (changeRole ? '?coop=1' : ''); }, 250);
+  }
+  function canWalk() {
+    const m = me();
+    return !!m && m.s === 'free' && !(modal && modal.className.includes('show'));
+  }
+  function sendMove() {
+    if (!C.inGame || C.mode !== 'customer') return;
+    let dx = 0, dz = 0;
+    if (canWalk() && U.cam) {
+      const y = U.cam.yaw, f = [-Math.sin(y), -Math.cos(y)], r = [Math.cos(y), -Math.sin(y)];
+      const fw = (keys.has('up') ? 1 : 0) - (keys.has('down') ? 1 : 0), st = (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0);
+      dx = f[0] * fw + r[0] * st; dz = f[1] * fw + r[1] * st;
+      const l = Math.hypot(dx, dz); if (l > 1) { dx /= l; dz /= l; }
+    }
+    const key = dx.toFixed(2) + ',' + dz.toFixed(2);
+    if (dx || dz || key !== lastMv) { lastMv = key; sendTo('vendor', { k: 'mv', dx: +dx.toFixed(3), dz: +dz.toFixed(3) }); }
   }
   function setPhase(p) { U.phase = p; renderHud(); }
   function me() { return C.snap && C.snap.c.find((e) => e.id === C.pid); }
@@ -369,14 +459,14 @@
     const room = `<div class="hud-room">Room <b data-testid="customer-room-code">${C.code}</b></div>`;
     const active = C.room && C.room.players.find((p) => p.pid === C.room.turn);
     const vendor = C.room && C.room.players.find((p) => p.role === 'vendor');
-    if (C.room && C.room.turn !== C.pid) body = `<div class="hud-banner" data-testid="waiting-player-banner">Seated by the stall · <b>${active ? active.name : 'your friend'}</b> is ordering. You have eaten ${((C.room.players.find((p) => p.pid === C.pid) || {}).eaten || 0)}.</div>`;
+    const meP = (C.room && C.room.players.find((p) => p.pid === C.pid)) || {};
+    if (C.room && C.room.turn !== C.pid) body = `<div class="hud-banner" data-testid="waiting-player-banner">${meP.ended ? 'You are done eating · stay and chat, or leave below.' : `<b>${active ? active.name : 'Your friend'}</b> is ordering.`} You have eaten ${meP.eaten || 0}.</div>`;
     else if (U.phase === 'turnwait') body = '<div class="hud-banner" data-testid="waiting-player-banner">Passing the turn...</div>';
     else if (!vendor || !vendor.ready) body = '<div class="hud-banner" data-testid="waiting-vendor-banner">Waiting for the vendor to enter the stall...</div>';
     else if (s && s.st !== 'playing' && s.st !== 'menu') body = '<div class="hud-banner">The vendor is on a break...</div>';
-    else if (U.phase === 'idle') body = `<div class="hud-banner" data-testid="active-turn-banner"><b>Your turn!</b> You'll walk to the counter automatically.</div>`;
+    else if (U.phase === 'idle') body = `<div class="hud-banner" data-testid="active-turn-banner"><b>Your turn!</b> Use the D-pad (or WASD / arrow keys) to walk to the stall counter.</div>`;
     else if (U.phase === 'walking') {
-      const q = m ? m.q : 0;
-      body = `<div class="hud-banner" data-testid="customer-status">${m && m.s === 'queued' ? `Seated by the stall · ${q} ahead of you` : 'Walking up to the stall...'}</div>`;
+      body = `<div class="hud-banner" data-testid="customer-status">Stepping up to the counter...</div>`;
     } else if (U.phase === 'waiting') {
       body = `<div class="hud-banner" data-testid="customer-status">${s?.v?.carry ? 'Your plate is coming outside…' : 'Your puri is being prepared…'}</div><div class="hud-bar"><i id="hud-pat" style="width:${m ? Math.round(m.p * 100) : 100}%"></i></div>`;
     }
@@ -406,13 +496,15 @@
         const status = $('coop-hud')?.querySelector('[data-testid="customer-status"]');
         if (status) status.textContent = d.v?.carry ? 'Your plate is coming outside…' : 'Your puri is being prepared…';
       }
-      else if (U.phase === 'walking') { const st = $('coop-hud') && $('coop-hud').querySelector('[data-testid="customer-status"]'); if (st && m) st.textContent = m.s === 'queued' ? `Seated by the stall · ${m.q} ahead of you` : 'Walking up to the stall...'; }
-      if (!hud.dataset.st || hud.dataset.st !== d.st) { hud.dataset.st = d.st; renderHud(); }
+      
+      maybeApproach();
+      const fs = m && m.s === 'free' ? '1' : '0';
+      if (!hud.dataset.st || hud.dataset.st !== d.st || hud.dataset.fs !== fs) { hud.dataset.st = d.st; hud.dataset.fs = fs; renderHud(); }
     } else if (d.k === 'served') {
       U.res = d.res; startEating();
     } else if (d.k === 'left') {
       if (U.phase === 'walking' || U.phase === 'waiting' || U.phase === 'ordering') {
-        closeModal(); toast(d.timeout ? 'Your order timed out. Try this puri again.' : 'Your order was interrupted. Try again.', true); setPhase('idle'); maybeAutoSpawn();
+        closeModal(); toast(d.timeout ? 'Your order timed out. Try this puri again.' : 'Your order was interrupted. Try again.', true); setPhase('idle');
       }
     }
   }
@@ -682,7 +774,10 @@
     let tgt;
     if (m) {
       const bob = m.w ? Math.sin(t / 110) * 0.03 : 0;
-      tgt = { x: m.x, y: pp.za(m.z) + 1.55 + bob, z: m.z, yaw: m.ry + Math.PI + U.look.yaw, pitch: -0.04 + U.look.pitch };
+      const free = m.s === 'free';
+      if (free && U.fy == null) U.fy = U.cam ? U.cam.yaw : m.ry + Math.PI;
+      if (!free) U.fy = null;
+      tgt = { x: m.x, y: pp.za(m.z) + 1.55 + bob, z: m.z, yaw: free ? U.fy : m.ry + Math.PI + U.look.yaw, pitch: -0.04 + U.look.pitch };
       if (!U.cam) U.cam = { x: m.x, y: 1.7, z: m.z, yaw: tgt.yaw, pitch: 0 };
       U.cam.yaw = lerpAng(U.cam.yaw, tgt.yaw, 1 - Math.exp(-9 * dt));
     } else {
@@ -697,6 +792,19 @@
     U.cam.pitch = lerp(U.cam.pitch, tgt.pitch, 1 - Math.exp(-10 * dt));
     cam.position.set(U.cam.x, U.cam.y, U.cam.z);
     cam.rotation.set(U.cam.pitch, U.cam.yaw, 0);
+    updateGuide(m);
+  }
+  function updateGuide(m) {
+    const pad = $('coop-dpad'), box = $('coop-guide');
+    if (!pad || !box) return;
+    const walk = canWalk(); pad.classList.toggle('off', !walk);
+    const show = walk && myTurnReady() && U.cam;
+    box.style.display = show ? 'flex' : 'none';
+    if (!show) return;
+    const vx = COUNTER.x - m.x, vz = COUNTER.z - m.z, y = U.cam.yaw;
+    const ang = Math.atan2(vx * Math.cos(y) - vz * Math.sin(y), -vx * Math.sin(y) - vz * Math.cos(y));
+    box.firstChild.style.transform = 'rotate(' + ang + 'rad)';
+    box.lastChild.textContent = 'Stall counter · ' + Math.max(0, Math.hypot(vx, vz) - 1).toFixed(1) + ' m';
   }
 
   window.__coop = {
@@ -715,7 +823,7 @@
     if (q.get('server')) localStorage.setItem('coopServer', q.get('server'));
     root.style.display = 'none';
     injectMenuButton();
-    if (q.get('room')) showScreen('home');
+    if (q.get('room') || q.get('coop')) showScreen('home');
   }
   function injectMenuButton() {
     const t = setInterval(() => {

@@ -28993,11 +28993,26 @@ class vy {
       if ((this.face(t, Math.PI, e), (t.t0 += e), t.t0 > fy)) {
         const n = t.reaction,
           i = t.spot;
-        (this.leave(t, n.kind, n.text),
-          (t.bubbleT = 1.6),
-          i && (i.user = null),
-          (t.spot = null));
+        if (t.human) {
+          i && (i.user = null);
+          t.spot = null;
+          t.state = "free";
+          t.food = !1;
+          t.ready = !1;
+          t.anim = "idle";
+          t.setMood("content", !0);
+          t.setBubble(null);
+          t.bubbleT = 0;
+          this.version++;
+        } else {
+          (this.leave(t, n.kind, n.text),
+            (t.bubbleT = 1.6),
+            i && (i.user = null),
+            (t.spot = null));
+        }
       }
+    } else if (t.state === "free") {
+      window.__coop?.moveFree?.(t, e);
     } else if (t.state === "leaving") {
       const n = t.route[0],
         i =
@@ -38218,7 +38233,7 @@ class tb {
     return Math.hypot(t.x - Cr.x, t.z - Cr.z) < Z1;
   }
   onLockChange(t) {
-    !t && this.state === pe.PLAYING && this.pause();
+    !t && this.state === pe.PLAYING && !window.__kcOpen && this.pause();
   }
   setMenuCamera(t) {
     const e = this.sm.camera;
@@ -40356,6 +40371,7 @@ Object.assign(P9, {
           ((this.noSave = true),
             localStorage.removeItem(iu),
             localStorage.removeItem(S9_KEY),
+            localStorage.removeItem("pani-puri-progression-v1"),
             location.reload());
         }
         return;
@@ -41802,7 +41818,7 @@ const SH = {
   phase: "closed",
   day: -1,
   closedT: 0,
-  CLOSED_LEN: 240,
+  CLOSED_LEN: 300,
   OPEN_MIN: 900,
   START_MIN: 540,
   tasks: [],
@@ -41826,14 +41842,34 @@ const SH = {
       mm = m % 60;
     return `${h % 12 || 12}:${String(mm).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
   },
+  shopSpots: { boil: { x: -18, z: -5.8 }, fry: { x: 16, z: -5.8 } },
   freshTasks() {
+    const B = this.shopSpots.boil, F = this.shopSpots.fry;
     return [
-      { id: "peel", label: "Peel potatoes", x: RS.stationStand.x, z: RS.stationStand.z, r: 1.9, dur: 0, done: false, color: "#8fe05a" },
-      { id: "fry", label: "Fry puris", x: -2.4, z: 3.4, r: 2.2, dur: 6, done: false, prog: 0, color: "#ffb347", give: { puris: 24 } },
-      { id: "mash", label: "Boil & mash potato, chickpeas", x: 0, z: 4.2, r: 2.2, dur: 6, done: false, prog: 0, color: "#f2d16b", give: { potato: 6, chana: 6 } },
-      { id: "pani", label: "Prepare pani water & chutney", x: 2.4, z: 3.4, r: 2.2, dur: 6, done: false, prog: 0, color: "#6fe0a0", give: { mintLeaves: 6, tamarind: 6, spices: 4, chutney: 6, water: 6 } },
-      { id: "clean", label: "Wipe counter & set leaf plates", x: 0, z: 2.2, r: 2.0, dur: 4, done: false, prog: 0, color: "#7bd0e8", give: { serving: 12 } },
+      { id: "peel", label: "Peel potatoes", where: "the peeling table", x: RS.stationStand.x, z: RS.stationStand.z, r: 1.9, dur: 0, done: false, color: "#8fe05a" },
+      { id: "boil", label: "Boil potatoes", where: "the Aloo Boil Shop", x: B.x, z: B.z + 2.3, r: 2.6, dur: 0, done: false, color: "#7ec8e3" },
+      { id: "mash", label: "Mash potato & chickpeas", where: "your stall (mashing spot)", x: 0, z: 4.2, r: 2.2, dur: 6, done: false, prog: 0, color: "#f2d16b", give: { chana: 6 } },
+      { id: "fry", label: "Fry puris", where: "the Puri Fry Shop", x: F.x, z: F.z + 2.3, r: 2.6, dur: 0, done: false, prog: 0, color: "#ffb347", give: { puris: 24 } },
+      { id: "pani", label: "Prepare pani water & chutney", where: "your stall (chutney spot)", x: 2.4, z: 3.4, r: 2.2, dur: 6, done: false, prog: 0, color: "#6fe0a0", give: { mintLeaves: 6, tamarind: 6, spices: 4, chutney: 6, water: 6 } },
+      { id: "clean", label: "Wipe counter & set leaf plates", where: "your stall counter", x: 0, z: 2.2, r: 2.0, dur: 4, done: false, prog: 0, color: "#7bd0e8", give: { serving: 12 } },
     ];
+  },
+  nextTask() {
+    return this.tasks.find((t) => !t.done) || null;
+  },
+  unlocked(t) {
+    return !t.done && this.nextTask() === t;
+  },
+  lockMsg(t) {
+    const n = this.nextTask();
+    return n && n !== t ? `First: ${n.label} at ${n.where}` : "";
+  },
+  say(msg) {
+    this.sayMsg = msg;
+    this.sayT = 3.5;
+    this.hudKey = "";
+    const el = this.el && this.el.querySelector("#sh-prep");
+    if (el) el.classList.remove("min");
   },
   allDone() {
     return this.tasks.every((t) => t.done);
@@ -41864,7 +41900,7 @@ const SH = {
     this.peel = false;
     this.tasks = this.freshTasks();
     this.hudKey = "";
-    g.ui.popup("Stall is CLOSED", "Prep until 3:00 PM - peel potatoes, fry puris, make pani");
+    g.ui.popup("Stall is CLOSED", "Prep in order: peel, boil, mash, fry, chutney");
   },
   openStall(g) {
     this.phase = "open";
@@ -41932,6 +41968,53 @@ const SH = {
     this.tex.needsUpdate = true;
     if (this.glow) this.glow.material.color.set(open ? "#39ff6a" : "#ff3b30");
   },
+  mkShop(g, kind) {
+    const sp = this.shopSpots[kind], boil = kind === "boil";
+    const grp = new Qt();
+    grp.name = boil ? "Aloo Boil Shop" : "Puri Fry Shop";
+    const wood = I("#8a5a32"), dark = I("#4b3025"), top = I("#c9a063"), back = I("#6b4a2e"), steel = I("#b8bcc0", { rough: 0.4, metal: 0.6 });
+    const stripe = boil ? ["#1f7a8c", "#fff1d6"] : ["#d63a1f", "#fff1d6"];
+    RS.box(grp, wood, 0, 0.5, 0.35, 3.4, 1, 0.9);
+    RS.box(grp, top, 0, 1.03, 0.35, 3.6, 0.08, 1.05);
+    RS.box(grp, back, 0, 1.4, -0.85, 3.8, 2.8, 0.12);
+    for (const x of [-1.85, 1.85]) for (const z of [-0.78, 0.98]) RS.cyl(grp, dark, x, 1.5, z, 0.05, 0.05, 3);
+    RS.box(grp, I("#ffffff", { rough: 0.9, map: Xo(stripe[0], stripe[1], 10) }), 0, 3.0, 0.1, 4.3, 0.09, 2.5, [0.14, 0, 0]);
+    RS.box(grp, I("#ffffff", { rough: 0.9, map: Xo(stripe[0], stripe[1], 10) }), 0, 2.78, 1.3, 4.3, 0.34, 0.06);
+    const sign = s9Sign(boil ? "ALOO BOIL SHOP" : "PURI FRY SHOP", boil ? "Potatoes boiled here" : "Fresh puris fried here", 3.4, 0.85, boil ? "#1f5a6a" : "#7a2a14", "#ffe9b0");
+    sign.position.set(0, 3.62, 0.15);
+    grp.add(sign);
+    const bulbM = s9Glow("#ffd48a", 1.6);
+    for (let i = 0; i < 7; i++) RS.ball(grp, bulbM, -1.95 + i * 0.65, 2.55, 1.32, 0.06);
+    const gas = I("#d8392b", { rough: 0.6 });
+    RS.cyl(grp, gas, -1.5, 0.45, -0.3, 0.22, 0.22, 0.9);
+    RS.cyl(grp, I("#8f8f95"), -1.5, 0.98, -0.3, 0.08, 0.08, 0.1);
+    RS.box(grp, I("#18181a"), 0.1, 1.1, 0.35, 1.7, 0.05, 0.8);
+    if (boil) {
+      RS.cyl(grp, steel, -0.35, 1.34, 0.35, 0.42, 0.38, 0.45, 20);
+      RS.cyl(grp, steel, 0.6, 1.3, 0.35, 0.36, 0.33, 0.38, 20);
+      RS.cyl(grp, I("#8aa6b8", { rough: 0.2 }), -0.35, 1.57, 0.35, 0.37, 0.37, 0.02, 20);
+      const m = I("#b88a4a", { rough: 0.8 });
+      for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) RS.ball(grp, m, 1.15 + a * 0.2, 1.17, -0.15 + b * 0.2, 0.09, [1.1, 0.8, 0.95]);
+    } else {
+      const pan = RS.cyl(grp, I("#2c2c30", { rough: 0.4, metal: 0.5 }), -0.15, 1.2, 0.35, 0.62, 0.38, 0.22, 24);
+      RS.cyl(grp, I("#e8b830", { rough: 0.2 }), -0.15, 1.3, 0.35, 0.55, 0.55, 0.02, 24);
+      const m = I("#d9902f", { rough: 0.7 });
+      for (let a = 0; a < 4; a++) for (let b = 0; b < 3; b++) RS.ball(grp, m, 0.95 + a * 0.2, 1.2 + (b % 2) * 0.1, -0.05 + b * 0.24, 0.1);
+    }
+    const keeper = new Qt();
+    RS.cyl(keeper, I(boil ? "#1f6f8f" : "#a8321f"), 0, 0.6, 0, 0.2, 0.26, 0.9);
+    RS.ball(keeper, I("#c68b5a"), 0, 1.2, 0, 0.17);
+    RS.cyl(keeper, I("#f2e6c9"), 0, 1.38, 0, 0.17, 0.2, 0.14);
+    keeper.position.set(0.9, 0.05, -0.45);
+    grp.add(keeper);
+    grp.position.set(sp.x, 0.16, sp.z);
+    g.sm.scene.add(grp);
+    g.colliders.push({ minX: sp.x - 2.0, maxX: sp.x + 2.0, minZ: sp.z - 0.65, maxZ: sp.z + 1.1 });
+    return grp;
+  },
+  mkShops(g) {
+    this.shops = { boil: this.mkShop(g, "boil"), fry: this.mkShop(g, "fry") };
+  },
   mkBeacons(g) {
     this.beacons = {};
     for (const t of this.tasks) {
@@ -41959,6 +42042,11 @@ const SH = {
     if (!this.closed() || RS.active) return false;
     const near = this.tasks.filter((t) => !t.done && this.dist(g, t) < t.r).sort((a, b) => this.dist(g, a) - this.dist(g, b))[0];
     if (!near) return false;
+    if (!this.unlocked(near)) {
+      this.say(this.lockMsg(near));
+      g.audio.error && g.audio.error();
+      return true;
+    }
     if (near.id === "peel") {
       this.cur = near;
       this.peel = true;
@@ -41977,8 +42065,13 @@ const SH = {
     el.setAttribute("data-testid", "shift-hud");
     el.innerHTML =
       '<div class="sh-top"><span class="sh-dot" id="sh-dot"></span><b id="sh-clock" data-testid="game-clock"></b><em id="sh-status" data-testid="stall-status"></em></div>' +
-      '<div class="sh-prep hidden" id="sh-prep" data-testid="prep-panel"><div class="sh-title">Morning prep</div><ul id="sh-list"></ul><div class="sh-bar"><i id="sh-bar-fill"></i></div><small id="sh-hint"></small><button id="sh-skip" class="hidden" data-testid="skip-to-open-button">Skip to 3:00 PM</button></div>';
+      '<div class="sh-prep hidden" id="sh-prep" data-testid="prep-panel"><div class="sh-title" id="sh-title" role="button" tabindex="0" aria-label="Show or hide morning prep" data-testid="prep-toggle"><span>Morning prep</span><b id="sh-count" data-testid="prep-count"></b><i class="sh-chev"></i></div><ul id="sh-list"></ul><div class="sh-bar"><i id="sh-bar-fill"></i></div><small id="sh-hint"></small><button id="sh-skip" class="hidden" data-testid="skip-to-open-button">Skip to 3:00 PM</button></div>';
     document.body.appendChild(el);
+    const prepEl = el.querySelector("#sh-prep"), tg = el.querySelector("#sh-title");
+    if (window.matchMedia("(max-width:760px), (pointer:coarse)").matches) prepEl.classList.add("min");
+    const flip = () => prepEl.classList.toggle("min");
+    tg.addEventListener("click", flip);
+    tg.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); flip(); } });
     el.querySelector("#sh-skip").addEventListener("click", () => {
       const g = window.__game;
       if (g && this.closed() && this.allDone()) this.openStall(g);
@@ -42004,30 +42097,43 @@ const SH = {
       if (day.textContent !== s) day.textContent = s;
     }
     if (!closed) return;
-    const key = this.tasks.map((t) => (t.done ? 1 : 0)).join("") + "|" + (this.cur ? this.cur.id : "");
+    const key = this.tasks.map((t) => (t.done ? 1 : 0)).join("") + "|" + (this.cur ? this.cur.id : "") + "|" + (this.sayMsg || "");
     if (key !== this.hudKey) {
       this.hudKey = key;
       q("sh-list").innerHTML = this.tasks
-        .map((t) => `<li class="${t.done ? "done" : this.cur === t ? "act" : ""}" data-testid="prep-task-${t.id}"><span></span>${t.label}</li>`)
+        .map((t) => `<li class="${t.done ? "done" : this.cur === t ? "act" : this.unlocked(t) ? "next" : "locked"}" data-testid="prep-task-${t.id}"><span></span>${t.label}</li>`)
         .join("");
       q("sh-skip").classList.toggle("hidden", !this.allDone());
+      q("sh-count").textContent = `${this.tasks.filter((t) => t.done).length}/${this.tasks.length}`;
     }
     const c = this.cur;
     q("sh-bar-fill").style.width = c && c.dur ? `${Math.round((c.prog / c.dur) * 100)}%` : "0%";
-    const near = this.tasks.find((t) => !t.done && this.dist(g, t) < t.r);
-    q("sh-hint").textContent = this.allDone()
-      ? "All prep done. Wait for 3 PM or skip ahead."
-      : c && c.dur && this.dist(g, c) >= c.r
-        ? `Go back to the glowing spot to keep working: ${c.label}`
-        : near && !c
-          ? `Press E / Interact: ${near.label}`
-          : "Walk to a glowing spot and press E";
+    const nx = this.nextTask();
+    const hint = q("sh-hint");
+    const msg = this.sayMsg
+      ? this.sayMsg
+      : this.allDone()
+        ? "All prep done. Wait for 3 PM or skip ahead."
+        : c && c.dur && this.dist(g, c) >= c.r
+          ? `Go back to the glowing spot to keep working: ${c.label}`
+          : nx && this.dist(g, nx) < nx.r && !c
+            ? `Press E / Interact: ${nx.label}`
+            : `Next: ${nx.label} at ${nx.where} (${Math.round(this.dist(g, nx))} m)`;
+    if (hint.textContent !== msg) hint.textContent = msg;
+    hint.classList.toggle("warn", !!this.sayMsg);
   },
   frame(g) {
     const now = performance.now(),
       dt_ = Math.min(0.1, (now - (this.last || now)) / 1e3);
     this.last = now;
     this.t += dt_;
+    if (this.sayT > 0) {
+      this.sayT -= dt_;
+      if (this.sayT <= 0) {
+        this.sayMsg = "";
+        this.hudKey = "";
+      }
+    }
     if (!this.board) return;
     const e = g.economy;
     const coop = window.__coop?.state?.inGame;
@@ -42046,7 +42152,7 @@ const SH = {
     for (const t of this.tasks) {
       const b = this.beacons && this.beacons[t.id];
       if (b) {
-        b.grp.visible = closed && !t.done && g.state === pe.PLAYING && !RS.active;
+        b.grp.visible = closed && this.unlocked(t) && g.state === pe.PLAYING && !RS.active;
         b.ring.scale.setScalar(1 + Math.sin(this.t * 3) * 0.12);
       }
     }
@@ -42097,6 +42203,7 @@ const SH = {
     SH.tasks = SH.freshTasks();
     SH.mkBoard(this);
     SH.mkBeacons(this);
+    SH.mkShops(this);
     window.__shift = SH;
   });
   shHook(tb, "tick", function (o) {
@@ -42112,7 +42219,7 @@ const SH = {
   });
 }
 
-window.__pp = { vy, jv, tb, Ls, ty, wi, ta, es, gy, mkPerson, za, Wo, pe, P9, waitingSeats: WAITING_SEATS, waitingLine: WAITING_LINE };
+window.__pp = { Group: Qt, Mesh: dt, Sphere: $e, Box: sn, Cyl: we, Plane: _n, StdMat: ln, mat: I, banner: Ry, vy, jv, tb, Ls, ty, wi, ta, es, gy, mkPerson, za, Wo, pe, P9, waitingSeats: WAITING_SEATS, waitingLine: WAITING_LINE };
 const Qc = new tb(document.getElementById("game-canvas"));
 
 window.__game = Qc;

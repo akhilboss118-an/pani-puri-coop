@@ -1,3 +1,52 @@
+# v15 - Progression & rewards
+Adds lasting goals and upgrades on top of v14.2 without touching the serving controls, look or shops. Everything saves in this browser (localStorage key `pani-puri-progression-v1`, plus the existing money/upgrade saves). No accounts, no sync, no real-money purchases.
+- **New Rewards tab** in the Market (B): progress summary (earned, milestones, next unlock), next goal with progress bar and reward, two reward upgrade tracks paid with your normal rupee cash, five one-time shop decorations, and the six milestones.
+  - Chai-Break Comfort (5 levels, +5% customer patience each, Rs 80-600). Premium Plating (5 levels, +Rs 1 base plate price each, Rs 100-700).
+  - Decorations (visual only, appear on the stall): Marigold Garland Rs 70, Fairy Lights Rs 140, Festival Bunting Rs 220, Painted Banner Rs 320, Paper Lanterns Rs 450.
+- **Six one-time milestones** (reward paid once, immediately): Serve 3 customers (Rs 30), Buy 1 upgrade (Rs 50), Earn Rs 250 (Rs 60), Serve 20 customers (Rs 100), Buy 3 upgrades (Rs 120), Earn Rs 1,500 (Rs 250). Counted from the moment you start playing v15; any shop upgrade counts.
+- **HUD**: one "Next goal" chip (top right) with progress and reward; celebration toast on every purchase and milestone; a Progress block on the day-end summary.
+- **Gentle difficulty**: days 1-2 are extra forgiving (+15% patience, slower arrivals). From day 3 patience eases down 4% per day to a floor of -12% by day 9 (never below 0.88x), and arrivals speed up 7% per day to a cap. Upgrades help but are never required.
+- Reset all progress (Goals > Save) also clears v15 progress.
+- Code: `assets/progression.js`, `assets/progression.css`, a Rewards tab button in `index.html`, and two tiny edits in `assets/index-sector09.js` (export helpers on `window.__pp`, clear v15 save on reset).
+
+# v14.2 - Street shops and ordered prep
+- Two new shops on the north pavement: **Aloo Boil Shop** (west of the stall) and **Puri Fry Shop** (east of the stall). Walk there and press E to use the boiling / frying station; the kitchen can no longer be opened from anywhere. Chutney is still made at your stall.
+- Morning prep is now strictly in order: Peel potatoes -> Boil potatoes (Aloo Boil Shop) -> Mash potato & chickpeas -> Fry puris (Puri Fry Shop) -> Pani water & chutney -> Wipe counter. Only the next step has a glowing marker; later steps are greyed out. Trying a step early shows a calm hint in the prep panel (top-left), never a popup in the middle.
+- Opening a kitchen station no longer triggers the "Game Paused" menu on desktop.
+- Changed: assets/index-sector09.js (stall hours + shops), assets/kitchen.js, assets/stable-ui.css. Prep time is now 5 minutes (300 s) because of the extra walking.
+
+# v14.1 - Display & interruption fix
+- Morning-prep checklist no longer floats over the middle of the stall (it is docked top-left under the quest card; cause was a CSS transform on its parent).
+- Daily Login Reward no longer pops up when you start playing (that also triggered a surprise "Game Paused" screen). Claim it from the "Daily reward waiting!" badge on the main menu.
+- Popups, event banner, PERFECT/OOPS banner and plate result card now dock to fixed edge spots instead of the centre of the screen.
+- New file: assets/stable-ui.css. Changed: assets/daily-login.js, assets/shift.css, index.html. Gameplay is unchanged.
+
+# v14 - Realistic cooking stations (extends v13 in place)
+v13 is a vanilla JS + Three.js game (not React/TypeScript), so v14 extends it in place with add-on files, like earlier versions did. No framework change, and v13 had no FastAPI/MongoDB, so none was added (saves stay in the browser).
+
+## Run
+- `node server.js` (or `npm start`), open http://localhost:3000/ . Or `./start.sh` / `start.bat`.
+- Engine tests: `npm test` (Node, no dependencies).
+
+## What's new
+- Kitchen bar (top right): gas level plus three status chips (Boil, Fry, Chutney). Tap a chip to open that station. During morning prep you can also walk to the glowing spot and press E / Interact.
+- One station in focus at a time; the others stay as small chips. The panel docks to the right on landscape and to the bottom on portrait.
+- Stations: Boil potatoes (gas cylinder, knob, flame, pot, lid, water, strainer), Fry puris (kadhai, oil, tongs, jhara, draining tray), Tamarind chutney (pot, ladle, stirring).
+- Heat model (assets/cook-engine.js, pure and testable): burner Off/Low/Med/High, water/oil temperature, cook progress. Water must boil before potatoes; oil must reach 160C before puris go in. Compressed timings: potatoes about 13 s, puris about 8 s.
+- Forgiving failures (never end the run): burnt batch (-Rs10, -4 s), boil-over (-Rs15, -5 s), oil on fire (-Rs20, -4 s), empty cylinder (burners go out, swap for Rs40 / 4 s). Each shows a clear cause, e.g. "Oil too hot". A burnt station is blocked until you clean it.
+- Cues: flame size, bubbles, steam, smoke, sizzle/boil/flame sound (follows the Sound toggle).
+- Finished food goes to a 3-slot serving tray, drains, then "Send to stall" adds it to stock. Batches keep cooking while the panel is closed, so you can hold batches and keep serving.
+- Prep tasks (fry puris, boil potatoes, pani and chutney) are now completed through these stations.
+- Edge cases handled in the engine: burner left on (warning), gas out mid-cook, tab hidden / game paused (cooking pauses), rapid taps, burnt item blocking a station, full tray blocks lifting.
+
+## Files added/changed
+assets/cook-engine.js, assets/kitchen.js, assets/kitchen.css, tests/cook-engine.test.js, index.html (3 tags), package.json (test script).
+
+# v11 - Juice pack
+- Every served plate now feels better: screen shake (small on 4 stars, big on 5), gold flash + sparkle burst + PERFECT! banner on 5 stars, red flash + OOPS!/MEH on bad plates, floating +Rs and TIP pops, customer reaction emoji, and a short rising chime (respects the Sound toggle).
+- Combo counter on the right: consecutive 4-5 star plates build a streak (fire icons at x3/x5/x8), a 1-2 star plate breaks it, best combo is saved in the browser (`pp-best-combo`).
+- Cosmetic only: no balance, save or co-op changes. Code: `assets/juice.js`, `assets/juice.css` (hooks `ui.showResult`).
+
 # v10 - Stall hours
 - Open/Close board beside the stall (west side): green OPEN or red CLOSED, with a light on top.
 - Working hours are 3 PM - 8 PM. Before that (9 AM - 3 PM game time, about 4 real minutes) the stall is CLOSED, no customers come, and you do prep work: peel potatoes (peeling table), fry puris, boil and mash potato/chickpeas, prepare pani water and chutney, wipe counter and set leaf plates. Each task adds stock for the afternoon.

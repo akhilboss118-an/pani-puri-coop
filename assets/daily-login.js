@@ -59,14 +59,6 @@
   setInterval(syncBadge, 500);
   syncBadge();
 
-  const timer = setInterval(() => {
-    const hud = document.getElementById("hud");
-    if (!hud || hud.classList.contains("hidden")) return;
-    if (!(window.__game && window.__game.economy)) return;
-    clearInterval(timer);
-    const st = status();
-    if (!st.claimed) setTimeout(() => show(st.streak), 800);
-  }, 500);
-
+  /* Daily reward is claimed only from the main menu badge; it never pops up during play. */
   window.__dailyLogin = { status, REWARDS, key: KEY };
 })();

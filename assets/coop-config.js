@@ -1,2 +1,2 @@
-/* Empty = use the server this page was loaded from (run node server.js). Set a URL here to use a remote co-op server. */
-window.COOP_SERVER = "";
+/* Remote co-op WebSocket server on Render so Vercel & static hosts support live co-op. */
+window.COOP_SERVER = "https://pani-puri-coop.onrender.com";

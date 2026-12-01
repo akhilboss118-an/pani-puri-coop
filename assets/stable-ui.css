@@ -1,0 +1,17 @@
+/* v14.1 display fix: keep play area clear; transient messages dock to fixed edge spots */
+#popups{top:76px!important}
+#popups .popup{font-size:1.15rem}
+.pg-banner{top:auto!important;bottom:84px!important;width:min(460px,60vw)!important}
+.jc-banner{top:104px!important;font-size:clamp(24px,3vw,40px)!important;letter-spacing:1px}
+.result-card{top:112px!important;left:auto!important;right:16px!important;transform:none!important;width:min(300px,28vw)!important;max-height:calc(100vh - 220px)!important}
+@media (max-height:560px){#shift-hud .sh-prep{top:128px!important}}
+@media (max-width:900px){.result-card{width:min(280px,40vw)!important}}
+/* ordered prep: locked/next steps, edge hint, shop prompt */
+#shift-hud .sh-prep li.locked{opacity:.45}
+#shift-hud .sh-prep li.next{color:#ffd23f;font-weight:600}
+#shift-hud .sh-prep li.locked span{border-style:dashed}
+#shift-hud .sh-prep small.warn{color:#ffb3a6;font-weight:600}
+#kc-chips{display:none!important}
+#kc-near{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:29;padding:7px 16px;border-radius:99px;background:rgba(40,25,17,.84);border:1px solid rgba(255,226,170,.3);color:#fff6e5;font:600 .85rem Hind,sans-serif;pointer-events:none;opacity:0;transition:opacity .15s ease;white-space:nowrap}
+#kc-near.on{opacity:1}
+body.kc-open .lock-hint,body.kc-open #kc-near{display:none!important}

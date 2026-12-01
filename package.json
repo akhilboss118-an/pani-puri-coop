@@ -4,7 +4,8 @@
   "description": "Pani Puri Simulator (offline copy) - Sector 09",
   "private": true,
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node tests/cook-engine.test.js"
   },
   "engines": {
     "node": ">=18"
