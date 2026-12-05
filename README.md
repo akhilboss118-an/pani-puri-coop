@@ -1,3 +1,72 @@
+# v24 - Trees, roads and park scenery
+- Trees now have visible branching trunks, fuller mixed-height canopies, occasional warm blossoms and a gentle canopy-only breeze. The same painted, low-poly look is retained.
+- Both outer roads have fine surface wear, shoulder bands, reflective studs, drainage grates, utility covers, expansion seams and tactile paving beside crossings. Pavement receives a matching stone-block texture.
+- The stall-front paving has warm brick inlays; park paths have sandstone edging, flower troughs and small grass/wildflower clusters. The pond gains low wooden rails while leaving its bridge entrance open.
+- These are cosmetic world changes. Stall positions, serving controls, collision boundaries, progression, saves and local co-op server are unchanged. Launch with `./start.sh` (Mac/Linux), `start.bat` (Windows), or `node server.js`, then open the local address shown.
+- Main code: tree and foliage materials in `Xy`, `streetUpgrade`, and `parkDetailUpgrade` in `assets/index-sector09.js`.
+
+# v23 - Street scenery upgrade
+- Evening look: warm golden-hour sky, light and fog; lamps glow with soft halos and ground light pools and flicker gently.
+- Roads: the north highway is now a full tarred road with yellow edge lines, dashed centre line, red/white kerbs, zebra crossings and paved sidewalks; a matching south street was added.
+- Electric poles with crossarms, insulators, transformers and sagging wires line both roads and the park edge behind the stall; street lamps with arms line the roads.
+- Roadside shop kiosks with lit signs (Chai, Paan, Juice, Sweets...) and parked fruit hand-carts. Back rows of trees were thinned so the street shows through.
+- Motion (background only): trees sway (vertex shader), clouds drift, lamps flicker. Gameplay, controls, colliders and stall are unchanged.
+- Code: `streetUpgrade` (after `function Xy`) and sky/light constants (`SKY_T`, `Kd`, `bu`, `by`, class `Sy`) in `assets/index-sector09.js`.
+
+# v22 - New primary map (park plaza + highway), no vehicles
+- The in-game street scenery is replaced by the new primary map: orange-brick stall plaza with curbs, hedges, flower beds, park with fountain and benches (north), pond with lily pads and wooden bridge (south), an empty highway behind the north park, seating area with umbrella, potted plants, menu board and queue ropes. Bright daytime sky and lighting.
+- Old street buildings, wires, bunting, banners, manholes, auto-rickshaw, bicycles and scooters are removed. No vehicles anywhere; the random horn / scooter ambience sounds are removed too (birds and a temple bell remain).
+- Gameplay, colliders, stall and customer positions are unchanged. The island level-select map is unchanged.
+- Code: `function Xy` (world builder), `bM`, `xM`, sky/light constants in `assets/index-sector09.js`.
+
+# v21.2 - Market: coin-clink on buy, sparkle fanfare plus sparks and "MAXED!" when an item is maxed out; Decor items have a Preview (stall scene, Now / After buying, buy from the preview).
+
+# v21.1 - Market spends this stage's coins too (net of spending is added when the stage ends); round Market button on touch screens.
+
+# v21 - Market (Tab key)
+- Press **Tab** in a stage (or on the level map / stage list) to open the Market. Tab or Esc closes it; the game pauses while it is open. Left/Right arrows switch tabs.
+- Three tabs: Appliances (Puri Fryer, Pani Dispenser, Puri Trays, Serving Counter), Ingredients (Spiced Filling, Flavoured Pani, Sev & Onion Topping, Bulk Potato & Chana), Decor (Fairy Lights, Green Plants, Painted Banner, Cushioned Stools).
+- Items are bought with your level coins (the same coins as the Stall Shop), prices rise per level, buttons grey out when you cannot afford them or the item is maxed. Levels are saved in `pani-puri-levels-v1` (`mk`).
+- Effects apply from the next stage you start: auto-fried puris, faster pouring, more starting stock, longer queue, higher plate price, more tips, more patience.
+- Code: new `assets/market.js` + `assets/market.css`; small hooks in `assets/levels.js` (search `MK()`); two tags in `index.html`.
+
+# v20 - Level 2: Popular Street Vendor (Stage 2)
+Added on top of v19. Level 1 is unchanged. Clear Level 1 Stage 4 to unlock Level 2 on the map.
+- 5 new stages: Growing Crowd, Lunch Rush, Festival Day (restock break), Evening Bazaar, Street Star. Customers arrive faster and in groups, longer queue, less patience.
+- Stall Shop (from the Level 2 stage list, stage brief and result screens), paid with your coins: Cart (faster pouring), Stove & fryer (auto-fried puris), Water pot and Puri trays (more stock before refilling), Stools (+1 seat) and Benches (+2 seats).
+- Free seats at milestones: starter stool, then a stool for clearing Stages 1, 2 and 3 and a bench for Stage 4. More seats = longer queue allowed, more patience and a small plate-price bonus.
+- The stall art and 3D stall improve as you buy upgrades. Progress is saved in the same localStorage key (`pani-puri-levels-v1`).
+- Dev mode: toggle on the level map (bottom-left) or open `index.html?dev=1` to unlock every stage. Level 3 stays locked (no content yet).
+- Code: `assets/levels.js` (search "Level 2"), new `assets/popular-vendor.css`, new images `assets/img/levels/stall-p1..p3.webp`, one tag in `index.html`.
+
+# v19.1 - Stage 2 now shows a "stock is limited now" tip popup (and a note on its brief) after the unlimited Tutorial.
+
+# v19 - Unlimited stock in Level 1 training stage
+Level 1 -> Stage 1 (Tutorial, the guided training stage) now has unlimited ingredients and stock: using puris, potato, chana, chutney, mint, tamarind, spices, pani water and serving sets never lowers the count or blocks you. Stall stock counters show ∞ + "Unlimited". Stages 2-4 and everything else are unchanged.
+- `assets/levels.js`: `unlimited: true` on stage 1, `economy.use` wrapper active only while that stage runs, `window.__ppUnlimited()`.
+- `assets/index-sector09.js`: stock HUD / station labels show ∞ when unlimited. `assets/levels.css`: indicator style.
+
+# v18 - Level & stage icon redesign
+Only icons and animations changed; game logic, level data and progression are untouched.
+- New chunky pani-puri style icons in `assets/levels.js` (inline SVG) and `assets/level-icons.css` (new file, linked in `index.html`).
+- Level pins on the map and stage tiles on the stage list each have three looks: locked (grey + padlock), current (red, floats and pulses softly) and completed (green + check).
+- Stars are SVG and fill in one after another with a pop on the stage list and stage brief. Only transform/opacity animate, and `prefers-reduced-motion` turns the idle motion and star pop off.
+- Tap/hover feedback: level pins and stage tiles squish and glow on hover and press (`scale` only, so it layers on the idle float). Locked icons only squish.
+- Unlock celebration: after a win that unlocks the next stage, the result screen shows its tile with a sparkle burst and bounce plus a chime, and the stage list repeats it once on the new tile.
+- Stage list screen (v18.2) restyled to match the Level Complete screen: blurred map backdrop with rays, ribbon title, cream stage card, brown/yellow buttons. Code: `openIntro` in `assets/levels.js`, `.ls-*` rules at the end of `assets/level-icons.css`.
+- v18.3: stars get a quick shine sweep as they fill on the stage list and brief. The game is locked to landscape on phones: held upright, a full-screen "Please rotate your phone" screen (`#rotate-lock` in `index.html`, styles in `assets/level-icons.css`) covers everything. Stage list has a compact layout for short landscape screens.
+- v18.4: fixed the coin/star chips (the game's flying-coin and Co-op `.chip` CSS leaked into them and stacked/overlapped the numbers), restyled the stage brief to match the stage list and result screens, and added compact layouts for short landscape phones (map, stage list, brief, result).
+
+# v16 - Levels system
+Start now opens a **level map** (island map). Level 1 - Small roadside stall is playable; Levels 2 and 3 are shown locked ("Coming soon").
+- Level 1 rules: basic cart only, a small starting stock, every plate made by hand (manual cooking stations). No market or upgrades inside levels (B / G / V keys are disabled while playing a stage).
+- Four stages, played in order (each unlocks the next): 1 Tutorial (guided, one customer at a time, 3 customers), 2 Basic (two customers at once), 3 Rush Hour (more customers, shorter patience), 4 Preparation Time (mid-stage break: the stall closes and you peel / boil / mash / fry / make chutney to restock, then customers return).
+- Each stage has a coin goal. Stars: 1 = goal reached, 2 and 3 = goal reached plus the stage's number of happy customers (plates scored 70%+). Coins and stars show at the top of the map, stage list and result screens.
+- Progress (coins, stars, unlocked stages) is saved on the device in localStorage key `pani-puri-levels-v1` and restored on reopening. Your old free-play save is left untouched.
+- Pause (Esc) -> "Exit to Level Map" leaves a stage. Simple WebAudio sounds follow the Sound toggle.
+- Level Complete screen (v17): animated results screen in `assets/level-complete.css` + `openResult` in `assets/levels.js`, stall art `assets/img/levels/stall-1..4.webp`. Met goals give coin bonuses (+50/+30/+20).
+- Code: `assets/levels.js`, `assets/levels.css`, images in `assets/img/levels/`, two tags in `index.html`. Run with `node server.js` or `./start.sh`, then open http://localhost:3000/.
+
 # v15 - Progression & rewards
 Adds lasting goals and upgrades on top of v14.2 without touching the serving controls, look or shops. Everything saves in this browser (localStorage key `pani-puri-progression-v1`, plus the existing money/upgrade saves). No accounts, no sync, no real-money purchases.
 - **New Rewards tab** in the Market (B): progress summary (earned, milestones, next unlock), next goal with progress bar and reward, two reward upgrade tracks paid with your normal rupee cash, five one-time shop decorations, and the six milestones.

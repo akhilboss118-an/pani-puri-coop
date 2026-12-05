@@ -10,6 +10,8 @@
     <link rel="stylesheet" href="./assets/loading.css">
     <link rel="preload" as="image" href="./assets/img/loading-bg.jpg">
     <link rel="preload" as="image" href="./assets/img/little-hearts-logo.png">
+    <link rel="stylesheet" href="./assets/stall-name.css">
+    <script src="./assets/stall-name.js"></script>
     <script type="module" crossorigin src="./assets/index-sector09.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-sector09.css">
     <link rel="stylesheet" href="./assets/ui-clean.css">
@@ -35,8 +37,18 @@
     <script defer src="./assets/kitchen.js"></script>
     <link rel="stylesheet" href="./assets/progression.css">
     <script defer src="./assets/progression.js"></script>
+    <link rel="stylesheet" href="./assets/levels.css">
+    <link rel="stylesheet" href="./assets/level-complete.css">
+    <link rel="stylesheet" href="./assets/level-icons.css">
+    <link rel="stylesheet" href="./assets/popular-vendor.css">
+    <script defer src="./assets/levels.js"></script>
+    <link rel="stylesheet" href="./assets/market.css">
+    <script defer src="./assets/market.js"></script>
+    <link rel="stylesheet" href="./assets/hud-clean.css">
+    <script defer src="./assets/hud-clean.js"></script>
   </head>
   <body>
+    <div id="rotate-lock" role="alert" data-testid="rotate-lock"><i class="rl-phone"></i><b>Please rotate your phone</b><span>Pani Puri plays in landscape. Turn your phone sideways to continue.</span></div>
     <div id="intro" aria-hidden="true" data-testid="intro-splash"><div class="iwrap"><img id="introLogo" src="./assets/img/little-hearts-logo.png" alt="Little Hearts logo" data-testid="intro-logo"><div id="introTitle" data-testid="intro-title">A LITTLE HEARTS PRODUCTION</div><div id="introSub" data-testid="intro-subtitle"><span id="introType"></span><i class="caret"></i></div></div></div>
     <script src="./assets/intro.js"></script>
     <script defer src="./assets/loading.js"></script>
@@ -57,7 +69,7 @@
         <h1 class="logo big">Pani Puri <em>Simulator</em></h1>
         <p class="tagline">Customers walk in from the street. Serve them and grow your business!</p>
         <div class="start-actions">
-          <button id="start-button" class="btn" data-testid="start-game-button">Start Exploring</button>
+          <button id="start-button" class="btn" data-testid="start-game-button">Start</button>
           <button id="sound-toggle" class="btn-ghost" data-testid="sound-toggle-button">Sound: On</button>
           <button id="music-toggle" class="btn-ghost" data-testid="music-toggle-button">Music: Off</button>
         </div>
@@ -67,7 +79,8 @@
           <li><kbd>E</kbd> Interact (hold E to pour pani)</li>
           <li><kbd>1</kbd>-<kbd>4</kbd> Select pani</li>
           <li><kbd>Q</kbd> Throw away the puri in hand</li>
-          <li><kbd>B</kbd> Market, upgrades &amp; report</li>
+          <li><kbd>Tab</kbd> Market: upgrade &amp; buy items</li>
+          <li><kbd>B</kbd> Management, stock &amp; report</li>
           <li><kbd>G</kbd> Goals &amp; progress</li>
           <li><kbd>V</kbd> Street map &amp; travel</li>
           <li><kbd>K</kbd> Soft music on/off</li>

@@ -26364,7 +26364,7 @@ class Tv {
     const e = t.stock
         .map(
           (a) =>
-            `<div class="inv-stock${a.out ? " out" : a.low ? " low" : ""}" data-testid="inventory-stock-${a.id}"><i style="background:${a.color}"></i><span>${a.label}</span><em>${a.qty}/${a.max}</em><u style="width:${Math.min(100, Math.round((a.qty / a.max) * 100))}%;background:${a.color}"></u></div>`,
+            `<div class="inv-stock${a.out ? " out" : a.low ? " low" : ""}" data-testid="inventory-stock-${a.id}"><i style="background:${a.color}"></i><span>${a.label}</span><em>${window.__ppUnlimited && window.__ppUnlimited() ? '<b class="inf-sym" data-testid="unlimited-indicator-${a.id}">\u221E</b> <small class="inf-note">Unlimited</small>' : a.qty + "/" + a.max}</em><u style="width:${window.__ppUnlimited && window.__ppUnlimited() ? 100 : Math.min(100, Math.round((a.qty / a.max) * 100))}%;background:${a.color}"></u></div>`,
         )
         .join(""),
       wl = t.stock.filter((a) => a.low).map((a) => a.label);
@@ -27018,16 +27018,7 @@ class Uv {
       }, t * 1e3)));
   }
   randomEvent() {
-    const t = Math.random();
-    t < 0.32
-      ? this.horn()
-      : t < 0.47
-        ? this.cycleBell()
-        : t < 0.75
-          ? this.chirps()
-          : t < 0.92
-            ? this.scooter()
-            : this.templeBell();
+    Math.random() < 0.8 ? this.chirps() : this.templeBell();
   }
   pan(t) {
     const e = this.ctx;
@@ -28093,8 +28084,8 @@ class jv {
       (this.bubble.visible = !1),
       n.add(this.bubble),
       (this.meterCanvas = document.createElement("canvas")),
-      (this.meterCanvas.width = 256),
-      (this.meterCanvas.height = 48),
+      (this.meterCanvas.width = 96),
+      (this.meterCanvas.height = 96),
       (this.meterTex = new rs(this.meterCanvas)),
       (this.meterTex.colorSpace = ve),
       (this.meter = new Oo(
@@ -28107,10 +28098,10 @@ class jv {
           fog: !1,
         }),
       )),
-      this.meter.scale.set(0.68, 0.127, 1),
-      (this.meter.material.opacity = 0.8),
+      this.meter.scale.set(0.3, 0.3, 1),
+      (this.meter.material.opacity = 0.9),
       (this.meter.renderOrder = 20),
-      (this.meter.position.y = 2.12),
+      (this.meter.position.y = 2.2),
       n.add(this.meter),
       (this.emote = new Oo(
         new Er({
@@ -28188,22 +28179,27 @@ class jv {
       n = `${Math.round(t * 40)}|${e}`;
     if (n === this.lastMeter) return;
     this.lastMeter = n;
-    const i = this.meterCanvas.getContext("2d");
-    (i.clearRect(0, 0, 256, 48),
-      (i.fillStyle = "rgba(27,15,10,0.78)"),
-      Eo(i, 1, 1, 254, 46, 14),
+    const i = this.meterCanvas.getContext("2d"),
+      c = 48,
+      R = 21,
+      col = t > 0.6 ? "#7bb04a" : t > 0.3 ? "#ffb02e" : "#d63a1f";
+    (i.clearRect(0, 0, 96, 96),
+      (i.fillStyle = "rgba(27,15,10,0.55)"),
+      i.beginPath(),
+      i.arc(c, c, 33, 0, Math.PI * 2),
       i.fill(),
-      $d(i, 24, 24, 17, e),
-      (i.fillStyle = this.cfg.accent),
-      (i.font = '600 19px "Hind", Arial, sans-serif'),
-      (i.textAlign = "left"),
-      (i.textBaseline = "middle"),
-      i.fillText(this.cfg.label, 50, 14),
-      (i.fillStyle = "rgba(255,241,214,0.2)"),
-      Eo(i, 50, 28, 196, 11, 5),
-      i.fill(),
-      (i.fillStyle = t > 0.6 ? "#7bb04a" : t > 0.3 ? "#ffb02e" : "#d63a1f"),
-      t > 0.02 && (Eo(i, 50, 28, Math.max(10, 196 * t), 11, 5), i.fill()),
+      (i.lineWidth = 6),
+      (i.lineCap = "round"),
+      (i.strokeStyle = "rgba(255,241,214,0.22)"),
+      i.beginPath(),
+      i.arc(c, c, 29, 0, Math.PI * 2),
+      i.stroke(),
+      t > 0.02 &&
+        ((i.strokeStyle = col),
+        i.beginPath(),
+        i.arc(c, c, 29, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * t),
+        i.stroke()),
+      $d(i, c, c, R, e),
       (this.meterTex.needsUpdate = !0));
   }
   animate(t) {
@@ -29154,9 +29150,10 @@ class vy {
   }
 }
 
-const Kd = new R(-0.9, 0.3, 0.2).normalize(),
+const SKY_T = { value: 0 };
+const Kd = new R(-0.72, 0.5, 0.32).normalize(),
   yy = `\n  varying vec3 vDir;\n  void main() {\n    vDir = normalize(position);\n    vec4 p = modelViewMatrix * vec4(position, 1.0);\n    gl_Position = projectionMatrix * p;\n    gl_Position.z = gl_Position.w;\n  }\n`,
-  My = `\n  uniform vec3 uZenith;\n  uniform vec3 uMid;\n  uniform vec3 uHorizon;\n  uniform vec3 uSunColor;\n  uniform vec3 uSunDir;\n  varying vec3 vDir;\n\n  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n  float noise(vec2 p) {\n    vec2 i = floor(p), f = fract(p);\n    f = f * f * (3.0 - 2.0 * f);\n    return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);\n  }\n\n  void main() {\n    vec3 d = normalize(vDir);\n    float h = max(d.y, 0.0);\n    vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.18, h));\n    col = mix(col, uZenith, smoothstep(0.12, 0.75, h));\n\n    float sd = max(dot(d, uSunDir), 0.0);\n    col += uSunColor * (pow(sd, 6.0) * 0.55 + pow(sd, 64.0) * 0.9);\n    col += uSunColor * smoothstep(0.9993, 0.9998, sd) * 3.0;\n\n    if (d.y > 0.02) {\n      vec2 uv = d.xz / (d.y + 0.25) * 1.3;\n      float n = noise(uv * 1.6 + 3.0) * 0.65 + noise(uv * 3.7) * 0.35;\n      float cloud = smoothstep(0.52, 0.85, n) * smoothstep(0.02, 0.2, d.y);\n      vec3 cloudCol = mix(vec3(0.55, 0.28, 0.3), uSunColor * 1.1, pow(sd, 3.0) + 0.25);\n      col = mix(col, cloudCol, cloud * 0.6);\n    }\n\n    if (d.y < 0.0) col = mix(uHorizon, uHorizon * 0.5, smoothstep(0.0, 0.3, -d.y));\n\n    gl_FragColor = vec4(col, 1.0);\n    #include <tonemapping_fragment>\n    #include <colorspace_fragment>\n  }\n`;
+  My = `\n  uniform vec3 uZenith;\n  uniform vec3 uMid;\n  uniform vec3 uHorizon;\n  uniform vec3 uSunColor;\n  uniform vec3 uSunDir;\n  uniform float uTime;\n  varying vec3 vDir;\n\n  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n  float noise(vec2 p) {\n    vec2 i = floor(p), f = fract(p);\n    f = f * f * (3.0 - 2.0 * f);\n    return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);\n  }\n\n  void main() {\n    vec3 d = normalize(vDir);\n    float h = max(d.y, 0.0);\n    vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.18, h));\n    col = mix(col, uZenith, smoothstep(0.12, 0.75, h));\n\n    float sd = max(dot(d, uSunDir), 0.0);\n    col += uSunColor * (pow(sd, 6.0) * 0.55 + pow(sd, 64.0) * 0.9);\n    col += uSunColor * smoothstep(0.9993, 0.9998, sd) * 3.0;\n\n    if (d.y > 0.02) {\n      vec2 uv = d.xz / (d.y + 0.25) * 1.3;\n      float n = noise(uv * 1.6 + 3.0 + vec2(uTime * 0.018, uTime * 0.006)) * 0.65 + noise(uv * 3.7 + vec2(uTime * 0.03, 0.0)) * 0.35;\n      float cloud = smoothstep(0.52, 0.85, n) * smoothstep(0.02, 0.2, d.y);\n      vec3 cloudCol = mix(vec3(0.62, 0.32, 0.36), uSunColor * 1.1, pow(sd, 3.0) + 0.25);\n      col = mix(col, cloudCol, cloud * 0.8);\n    }\n\n    if (d.y < 0.0) col = mix(uHorizon, uHorizon * 0.5, smoothstep(0.0, 0.3, -d.y));\n\n    gl_FragColor = vec4(col, 1.0);\n    #include <tonemapping_fragment>\n    #include <colorspace_fragment>\n  }\n`;
 
 function bu() {
   const s = new fi({
@@ -29166,17 +29163,18 @@ function bu() {
       depthWrite: !1,
       fog: !1,
       uniforms: {
+        uTime: SKY_T,
         uZenith: {
-          value: new xt(2899846),
+          value: new xt(0x3d63b0),
         },
         uMid: {
-          value: new xt(14186634),
+          value: new xt(0xf0b088),
         },
         uHorizon: {
-          value: new xt(16753756),
+          value: new xt(0xffdcae),
         },
         uSunColor: {
-          value: new xt(16751164),
+          value: new xt(0xffc88a),
         },
         uSunDir: {
           value: Kd.clone(),
@@ -29187,7 +29185,7 @@ function bu() {
   return ((t.frustumCulled = !1), (t.renderOrder = -1), t);
 }
 
-const by = 15769706;
+const by = 0xf1cba4;
 
 class Sy {
   constructor(t) {
@@ -29197,10 +29195,10 @@ class Sy {
       this.sky.scale.setScalar(500),
       e.add(this.sky),
       this.buildAmbientEnvironment(n),
-      (e.fog = new fl(by, 35, 150)),
-      (this.hemi = new tv(16763290, 5913386, 0.55)),
+      (e.fog = new fl(by, 60, 230)),
+      (this.hemi = new tv(0xffe2c4, 0x7a8a50, 0.85)),
       e.add(this.hemi),
-      (this.sun = new Xd(16755029, 3.4)),
+      (this.sun = new Xd(0xffcf94, 2.8)),
       (this.sunOffset = Kd.clone().multiplyScalar(60)),
       (this.sun.castShadow = !0));
     const i = this.sun.shadow;
@@ -29223,7 +29221,7 @@ class Sy {
     const i = new Vc(t),
       r = i.fromScene(e, 0.05, 0.1, 200);
     ((this.scene.environment = r.texture),
-      (this.scene.environmentIntensity = 0.55),
+      (this.scene.environmentIntensity = 0.7),
       i.dispose(),
       n.geometry.dispose(),
       n.material.dispose());
@@ -29648,7 +29646,7 @@ function Xo(s, t, e = 10) {
   return jn(n, 1, 1);
 }
 
-function Ry({
+function Ry0({
   text: s,
   sub: t,
   bg: e = "#b3221a",
@@ -29668,12 +29666,21 @@ function Ry({
     (c.textAlign = "center"),
     (c.textBaseline = "middle"),
     (c.font = `${o * 0.46}px "Rozha One", Georgia, serif`),
-    c.fillText(s, r / 2, o * 0.42),
+    c.fillText(s, r / 2, o * 0.42, r - 70),
     (c.font = `${o * 0.17}px "Hind", Arial, sans-serif`),
     (c.fillStyle = "#fff1d6"),
     c.fillText(t, r / 2, o * 0.78),
     jn(a, 1, 1, !1)
   );
+}
+
+
+window.__Ry0 = Ry0;
+function Ry(o) {
+  const isStall = !!(o && typeof o.text === "string" && /^(\u2605 )?PANI PURI( KING)?( \u2605)?$/.test(o.text) && typeof window.__stallTitle === "function");
+  const tex = Ry0(isStall && window.__stallOwner() ? { ...o, text: window.__stallTitle() } : o);
+  if (isStall) (window.__stallSigns = window.__stallSigns || []).push({ tex, o });
+  return tex;
 }
 
 function Cy(s, t, e, n, i, r) {
@@ -30298,386 +30305,754 @@ function Wy(s, t) {
 
 function Xy(s, t) {
   const e = new Qt();
-  e.name = "environment";
-  const n = new cn(),
-    i = Gy(7),
-    r = Sn;
-  Wy(e, n);
-  const o = Hy.map((X, q) =>
-      I(X, {
-        rough: 0.95,
-        map: Ay(X, 1, 1, 40 + q),
+  e.name = "park-environment";
+  const b = new cn(),
+    rnd = Gy(2026),
+    Rd = new we(1, 1, 1, 32, 1),
+    M = (c, o = {}) => I(c, { rough: 0.9, ...o }),
+    tex = (draw, rx, ry) => {
+      const [c, x] = Yn(256, 256);
+      draw(x, zr(7));
+      return jn(c, rx, ry);
+    },
+    grassMat = () =>
+      new ln({
+        roughness: 1,
+        map: tex(
+          (x, r) => {
+            x.fillStyle = "#69ae37";
+            x.fillRect(0, 0, 256, 256);
+            for (let i = 0; i < 60; i++) {
+              x.fillStyle = r() > 0.5 ? "rgba(130,205,75,.28)" : "rgba(45,115,32,.2)";
+              const w = 14 + r() * 40;
+              x.beginPath();
+              x.ellipse(r() * 256, r() * 256, w, w * (0.4 + r() * 0.5), r() * 3, 0, 6.3);
+              x.fill();
+            }
+            for (let i = 0; i < 520; i++) {
+              x.strokeStyle = r() > 0.5 ? "#8bd04e" : "#3f8a2a";
+              x.lineWidth = 1.5;
+              const px = r() * 256, py = r() * 256;
+              x.beginPath();
+              x.moveTo(px, py);
+              x.lineTo(px + (r() - 0.5) * 4, py - 3 - r() * 5);
+              x.stroke();
+            }
+          },
+          175,
+          175,
+        ),
       }),
-    ),
-    a = I("#f2e6c9", {
-      rough: 0.8,
-    }),
-    c = I("#2f6b4c", {
-      rough: 0.7,
-    }),
-    l = I("#1a2238", {
-      rough: 0.3,
-      metal: 0.2,
-      emissive: "#0a0f1c",
-      emissiveIntensity: 0.4,
-    }),
-    h = I("#ffd48a", {
-      rough: 0.5,
-      emissive: "#ffb347",
-      emissiveIntensity: 1.6,
-    }),
-    u = I("#3a2a1c", {
-      rough: 0.9,
-    }),
-    d = I("#ffffff", {
-      rough: 0.5,
-      metal: 0.4,
-      map: Ly(),
-    }),
-    f = I("#ffffff", {
-      map: Xo("#d63a1f", "#fff1d6", 8),
-      rough: 0.9,
-    }),
-    g = I("#ffffff", {
-      map: Xo("#1f7a8c", "#fff1d6", 8),
-      rough: 0.9,
-    }),
-    _ = I("#c9ccd0", {
-      rough: 0.6,
-    }),
-    m = I("#2b2b2b", {
-      rough: 0.5,
-      metal: 0.6,
-    }),
-    p = I("#1d2a3a", {
-      rough: 0.6,
-    }),
-    x = I("#6d6a64", {
-      rough: 0.7,
-    }),
-    b = I("#d4af37", {
-      rough: 0.3,
-      metal: 0.8,
-    }),
-    v = I("#8a5a32", {
-      rough: 0.85,
-    }),
-    P = I("#c9b48a", {
-      rough: 0.7,
-    }),
-    w = Iu.map((X, q) => {
-      const J = Py(X, 11 + q * 7);
-      return new ln({
-        map: J,
-        roughness: 0.8,
-        emissive: new xt("#ffffff"),
-        emissiveMap: J,
-        emissiveIntensity: 0.85,
-      });
-    }),
-    A = ["#6b3d1f", "#2f6b4c", "#1f5fa6", "#7a1f2b"].map((X) =>
-      I(X, {
-        rough: 0.8,
+    brickMat = (rx, ry) =>
+      new ln({
+        roughness: 0.92,
+        map: tex(
+          (x, r) => {
+            x.fillStyle = "#a9672f";
+            x.fillRect(0, 0, 256, 256);
+            const cols = ["#e0a05a", "#d6924a", "#e8ad66", "#cf8742", "#dc9a52"];
+            for (let row = 0; row < 8; row++)
+              for (let c = -1; c < 4; c++) {
+                x.fillStyle = cols[Math.floor(r() * cols.length)];
+                x.fillRect(c * 64 + (row % 2) * 32 + 2, row * 32 + 2, 60, 28);
+              }
+            Sl(x, 256, 256, 700, r, ["#b87a3c", "#f0bb78", "#a8662e"], 1.6);
+          },
+          rx,
+          ry,
+        ),
       }),
-    ),
-    C = ["#d63a1f", "#f2b632", "#2a8a4a", "#1f7a8c", "#e0245e", "#7a3fa0"].map(
-      (X) =>
-        I(X, {
-          rough: 0.6,
-        }),
-    ),
-    T = I("#cfe6ea", {
-      rough: 0.2,
+    tileMat = (rx, ry) =>
+      new ln({
+        roughness: 0.9,
+        map: tex(
+          (x, r) => {
+            x.fillStyle = "#b99d70";
+            x.fillRect(0, 0, 256, 256);
+            for (let i = 0; i < 4; i++)
+              for (let j = 0; j < 4; j++) {
+                const c = 218 + Math.floor(r() * 22);
+                x.fillStyle = `rgb(${c},${c - 34},${c - 84})`;
+                x.fillRect(j * 64 + 2, i * 64 + 2, 60, 60);
+              }
+            Sl(x, 256, 256, 600, r, ["#cdb68a", "#f4e6c4"], 1.6);
+          },
+          rx,
+          ry,
+        ),
+      }),
+    asphaltMat = (rx, ry) =>
+      new ln({
+        roughness: 0.95,
+        map: tex(
+          (x, r) => {
+            x.fillStyle = "#3f434a";
+            x.fillRect(0, 0, 256, 256);
+            Sl(x, 256, 256, 4000, r, ["#34383e", "#4c5057", "#2c2f34", "#5a5e65"]);
+          },
+          rx,
+          ry,
+        ),
+      }),
+    dashMat = new ln({
+      roughness: 0.9,
+      transparent: true,
+      map: (() => {
+        const [c, x] = Yn(256, 32);
+        x.fillStyle = "#f4f1e6";
+        x.fillRect(0, 10, 128, 12);
+        return jn(c, 400 / 6, 1);
+      })(),
     }),
-    M = ["#e9b23a", "#c4281c", "#6aa13a", "#f4ecd8"].map((X) =>
-      I(X, {
-        rough: 0.7,
-      }),
-    ),
-    L = new as(
-      bl,
-      I("#ffffff", {
-        rough: 0.9,
-        flat: !0,
-      }),
-    ),
-    G = ["#ff8a00", "#ffc21a"];
-  let B = 0;
-  const $ = (X) => {
-    const q = X === "S",
-      J = q ? r.facadeS : r.facadeN;
-    let V = -64,
-      rt = X === "N" ? 0 : 3;
-    for (; V < r.halfLength - 6;) {
-      const it = 6 + Math.floor(i() * 4),
-        St = 3 + Math.floor(i() * 2),
-        Ft = 3.6 + St * 3.1 - 3.1,
-        re = o[(rt++ + Math.floor(i() * 3)) % o.length],
-        F = new Vy(V + it / 2, J, q),
-        Y = 0.16;
-      F.put(n, Jt, re, [0, Ft / 2, -5], [it, Ft, 10]);
-      const ct = it * 0.62,
-        tt = -it * 0.15,
-        Pt = i() > 0.3,
-        kt = B % Iu.length;
-      (Pt
-        ? F.put(n, Jt, w[kt], [tt, Y + 1.3, 0.04], [ct, 2.6, 0.1], [0, 0, 0], {
-            cast: !1,
-          })
-        : F.put(n, Jt, d, [tt, Y + 1.3, 0.04], [ct, 2.6, 0.1], [0, 0, 0], {
-            cast: !1,
-          }),
-        F.put(n, Jt, a, [tt, Y + 2.7, 0.08], [ct + 0.3, 0.2, 0.2]),
-        F.put(n, Jt, a, [tt - ct / 2 - 0.08, Y + 1.3, 0.08], [0.16, 2.6, 0.18]),
-        F.put(n, Jt, a, [tt + ct / 2 + 0.08, Y + 1.3, 0.08], [0.16, 2.6, 0.18]),
-        F.put(
-          n,
-          Jt,
-          i() > 0.5 ? f : g,
-          [tt, Y + 2.6, 0.6],
-          [ct + 0.4, 0.08, 1.2],
-          [0.28, 0, 0],
-        ));
-      const zt = X === "N" && Math.abs(V + it / 2) < 9;
-      if (Pt) {
-        const Kt = ct * 0.8;
-        (zt || F.put(n, Jt, v, [tt, Y + 0.45, 0.5], [Kt, 0.9, 0.5]),
-          zt || F.put(n, Jt, P, [tt, Y + 0.92, 0.5], [Kt + 0.06, 0.05, 0.56]),
-          zt || F.collider(t, tt, 0.5, Kt / 2 + 0.05, 0.3));
-        const Ct = zt ? 0 : Math.floor(Kt / 0.5);
-        for (let At = 0; At < Ct; At++) {
-          const mt = tt - Kt / 2 + 0.3 + At * 0.5;
-          (F.put(n, Ar, T, [mt, Y + 1.12, 0.45], [0.12, 0.34, 0.12]),
-            F.put(
-              n,
-              Ar,
-              M[(At + B) % M.length],
-              [mt, Y + 1.07, 0.45],
-              [0.105, 0.22, 0.105],
-              [0, 0, 0],
-              {
-                cast: !1,
-              },
-            ),
-            F.put(n, Jt, b, [mt, Y + 1.31, 0.45], [0.1, 0.03, 0.1], [0, 0, 0], {
-              cast: !1,
-            }));
-        }
-        for (let At = 0; At < 9; At++) {
-          const mt = tt - ct / 2 + 0.3 + (At * (ct - 0.6)) / 8;
-          F.put(
-            n,
-            Jt,
-            C[(At + B) % C.length],
-            [mt, Y + 2.25 - (At % 2) * 0.08, 0.22],
-            [0.14, 0.24, 0.02],
-            [0, 0, 0],
-            {
-              cast: !1,
-            },
-          );
-        }
-      } else
-        F.put(n, Jt, u, [tt, Y + 2.55, 0.1], [ct, 0.12, 0.1], [0, 0, 0], {
-          cast: !1,
-        });
-      const ue = Math.min(ct + 0.2, 3.6);
-      if (
-        (F.put(
-          n,
-          on.quad(wo[B % wo.length], ue, ue / 4),
-          on.material,
-          [tt, Y + 3.4, 0.24],
-          [1, 1, 1],
-          [0, 0, 0],
-          {
-            cast: !1,
-          },
-        ),
-        B % 3 === 0)
-      ) {
-        const Kt = on.quad(wo[(B + 5) % wo.length], 1.4, 0.35),
-          Ct = tt + ct / 2 + 0.25;
-        (F.put(n, Kt, on.material, [Ct, Y + 3, 0.9], [1, 1, 1], [0, Ee, 0], {
-          cast: !1,
-        }),
-          F.put(
-            n,
-            Kt,
-            on.material,
-            [Ct + 0.02, Y + 3, 0.9],
-            [1, 1, 1],
-            [0, -Ee, 0],
-            {
-              cast: !1,
-            },
-          ),
-          F.put(n, Jt, m, [Ct, Y + 3, 0.5], [0.04, 0.04, 0.9]));
+    plane = (w, d, mat, x, y, z, rec = true) => {
+      const m = new dt(new _n(w, d), mat);
+      m.rotation.x = -Ee;
+      m.position.set(x, y, z);
+      m.receiveShadow = rec;
+      e.add(m);
+      return m;
+    },
+    slab = (w, h, d, mat, x, y, z) => {
+      const m = new dt(new sn(w, h, d), mat);
+      m.position.set(x, y, z);
+      m.receiveShadow = m.castShadow = true;
+      e.add(m);
+    };
+
+  const hedgeM = M("#3c8a2c"),
+    hedgeM2 = M("#4aa036"),
+    sandM = M("#e7c78f"),
+    stoneM = M("#d8c7a6"),
+    curbM = M("#efdcb6"),
+    darkM = M("#2f3338", { metal: 0.4, rough: 0.5 }),
+    glowM = I("#fff5cf", { emissive: "#ffd88a", emissiveIntensity: 0.6 }),
+    waterM = I("#41b0e0", { rough: 0.1, metal: 0.1, emissive: "#1d7aa6", emissiveIntensity: 0.35 }),
+    sprayM = I("#e6f7ff", { rough: 0.2, emissive: "#9fd8f2", emissiveIntensity: 0.5, transparent: true, opacity: 0.7 }),
+    woodM = M("#a8693a"),
+    trunkM = M("#6a4325"),
+    barkM = M("#84512b"),
+    leafM = ["#4e9d2d", "#5cb135", "#3d8a29", "#6bbd3b"].map((c) => M(c, { rough: 0.95 })),
+    potM = M("#c0653a"),
+    yellowM = M("#f2b920"),
+    chromeM = I("#c9ced2", { rough: 0.25, metal: 0.85 }),
+    ropeM = M("#c4281c"),
+    lilyM = M("#2f8f3a"),
+    hillM = ["#7cbc48", "#6aa83c", "#8cc955"].map((c) => M(c, { rough: 1 })),
+    flowers = new as(new $e(1, 5, 4), I("#ffffff", { rough: 0.7, flat: true })),
+    FC = ["#ff6b8b", "#ffd23f", "#ffffff", "#ff9a3c", "#c77dff", "#ff5252"];
+
+  // The canopy geometry is batched in world coordinates. Sway only the high
+  // branches; flowers, shrubs, planters and their shadows stay visually grounded.
+  for (const foliage of leafM) {
+    foliage.onBeforeCompile = (shader) => {
+      shader.uniforms.uTime = SKY_T;
+      shader.vertexShader = "uniform float uTime;\n" + shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nfloat crown = smoothstep(1.4, 3.2, position.y);\ntransformed.x += sin(uTime * 1.1 + position.x * 0.37 + position.z * 0.19) * 0.075 * crown;\ntransformed.z += cos(uTime * 0.87 + position.x * 0.23 - position.z * 0.31) * 0.055 * crown;",
+      );
+    };
+    foliage.customProgramCacheKey = () => "park-canopy-wind-v24";
+  }
+
+  const put = (B, ox, oy, oz, ry) => {
+    const c = Math.cos(ry),
+      sy = Math.sin(ry);
+    return (g, m, l, sc) =>
+      B.add(g, m, [ox + l[0] * c + l[2] * sy, oy + l[1], oz - l[0] * sy + l[2] * c], [0, ry, 0], sc);
+  };
+  const tree = (B, x, z, k = 1, y0 = 0) => {
+    const h = (2 + rnd() * 1.2) * k,
+      m = leafM[Math.floor(rnd() * 4)],
+      m2 = leafM[Math.floor(rnd() * 4)];
+    bt(B, trunkM, [x, y0 + h / 2, z], 0.22 * k, h);
+    bt(B, trunkM, [x, y0 + 0.2 * k, z], 0.32 * k, 0.38 * k);
+    for (const side of [-1, 1]) {
+      bt(B, barkM, [x + side * 0.48 * k, y0 + h - 0.12 * k, z], 0.09 * k, 1.2 * k, [0, 0, side * 0.78]);
+      bt(B, trunkM, [x, y0 + h - 0.25 * k, z + side * 0.42 * k], 0.08 * k, 1.05 * k, [side * 0.65, 0, 0]);
+    }
+    Te(B, m, [x, y0 + h + 1.3 * k, z], [2 * k, 1.7 * k, 2 * k]);
+    Te(B, m2, [x + 1.2 * k, y0 + h + 0.7 * k, z + 0.3 * k], [1.4 * k, 1.2 * k, 1.4 * k]);
+    Te(B, m2, [x - 1.1 * k, y0 + h + 0.8 * k, z - 0.4 * k], [1.3 * k, 1.1 * k, 1.3 * k]);
+    Te(B, m, [x + 0.2 * k, y0 + h + 2.4 * k, z - 0.1 * k], [1.2 * k, 1 * k, 1.2 * k]);
+    Te(B, m, [x + 0.55 * k, y0 + h + 1.85 * k, z + 1.25 * k], [1.05 * k, 0.83 * k, 0.94 * k]);
+    Te(B, m2, [x - 0.65 * k, y0 + h + 1.65 * k, z - 1.2 * k], [1.15 * k, 0.9 * k, 0.88 * k]);
+    if (y0 >= 0 && rnd() > 0.64)
+      for (let i = 0; i < 8; i++) {
+        const a = rnd() * Math.PI * 2, d = (1.05 + rnd() * 0.65) * k;
+        flowers.add([x + Math.cos(a) * d, y0 + h + (1.1 + rnd() * 1.35) * k, z + Math.sin(a) * d], 0.075 * k, i % 3 ? "#ffb45f" : "#f17355");
       }
-      const Ut = it / 2 - 0.85,
-        Me = A[(B + (X === "N" ? 0 : 2)) % A.length];
-      (F.put(n, Jt, a, [Ut, Y + 1.1, 0.05], [1.2, 2.3, 0.1]),
-        F.put(n, Jt, Me, [Ut, Y + 1.05, 0.12], [0.9, 2.1, 0.08], [0, 0, 0], {
-          cast: !1,
-        }),
-        F.put(
-          n,
-          Jt,
-          u,
-          [Ut - 0.2, Y + 1.55, 0.17],
-          [0.3, 0.7, 0.02],
-          [0, 0, 0],
-          {
-            cast: !1,
-          },
-        ),
-        F.put(
-          n,
-          Jt,
-          u,
-          [Ut + 0.2, Y + 1.55, 0.17],
-          [0.3, 0.7, 0.02],
-          [0, 0, 0],
-          {
-            cast: !1,
-          },
-        ),
-        F.put(
-          n,
-          Jt,
-          u,
-          [Ut - 0.2, Y + 0.6, 0.17],
-          [0.3, 0.7, 0.02],
-          [0, 0, 0],
-          {
-            cast: !1,
-          },
-        ),
-        F.put(
-          n,
-          Jt,
-          u,
-          [Ut + 0.2, Y + 0.6, 0.17],
-          [0.3, 0.7, 0.02],
-          [0, 0, 0],
-          {
-            cast: !1,
-          },
-        ),
-        F.put(
-          n,
-          Jt,
-          b,
-          [Ut + 0.33, Y + 1.05, 0.2],
-          [0.05, 0.12, 0.04],
-          [0, 0, 0],
-          {
-            cast: !1,
-          },
-        ),
-        F.put(n, Jt, a, [Ut, Y + 0.03, 0.32], [1.3, 0.06, 0.5]),
-        F.put(n, Jt, h, [Ut, Y + 2.4, 0.16], [0.16, 0.16, 0.1], [0, 0, 0], {
-          cast: !1,
-        }));
-      for (let Kt = 0; Kt <= 8; Kt++) {
-        const Ct = Kt / 8,
-          At = F.world(
-            Ut - 0.55 + Ct * 1.1,
-            Y + 2.28 - 0.16 * Math.sin(Ct * Math.PI),
-            0.24,
-          );
-        L.add([At.x, At.y, At.z], 0.05, G[Kt % 2]);
-      }
-      (F.put(n, Ar, x, [-it / 2 + 0.12, Ft / 2, 0.1], [0.05, Ft, 0.05]),
-        F.put(n, Jt, _, [Ut - 1, Y + 1.6, 0.1], [0.3, 0.4, 0.12], [0, 0, 0], {
-          cast: !1,
-        }));
-      const U = Math.max(2, Math.floor(it / 2.6));
-      for (let Kt = 1; Kt < St; Kt++) {
-        const Ct = 3.5 + (Kt - 1) * 3.1 + 1.2;
-        for (let At = 0; At < U; At++) {
-          const mt = -it / 2 + (it / U) * (At + 0.5);
-          (F.put(n, Jt, a, [mt, Ct, 0.05], [1, 1.5, 0.12]),
-            F.put(
-              n,
-              Jt,
-              i() > 0.62 ? h : l,
-              [mt, Ct, 0.12],
-              [0.72, 1.2, 0.05],
-              [0, 0, 0],
-              {
-                cast: !1,
-              },
-            ),
-            F.put(
-              n,
-              Jt,
-              c,
-              [mt - 0.62, Ct, 0.12],
-              [0.3, 1.4, 0.06],
-              [0, 0.6, 0],
-              {
-                cast: !1,
-              },
-            ),
-            F.put(
-              n,
-              Jt,
-              c,
-              [mt + 0.62, Ct, 0.12],
-              [0.3, 1.4, 0.06],
-              [0, -0.6, 0],
-              {
-                cast: !1,
-              },
-            ),
-            i() > 0.55
-              ? (F.put(n, Jt, a, [mt, Ct - 0.78, 0.4], [1.5, 0.1, 0.8]),
-                F.put(
-                  n,
-                  Jt,
-                  m,
-                  [mt, Ct - 0.3, 0.76],
-                  [1.5, 0.6, 0.04],
-                  [0, 0, 0],
-                  {
-                    cast: !1,
-                  },
-                ))
-              : i() > 0.8 &&
-                F.put(n, Jt, _, [mt, Ct - 0.9, 0.3], [0.7, 0.45, 0.45]));
-        }
-        F.put(n, Jt, a, [0, Ct - 1.35, 0.04], [it + 0.05, 0.14, 0.14]);
-      }
-      if (
-        (F.put(n, Jt, a, [0, Ft + 0.25, 0.1], [it + 0.1, 0.5, 0.3]), i() > 0.5)
-      ) {
-        const Kt = F.world(i() * 2 - 1, Ft + 0.9, -3);
-        bt(n, p, [Kt.x, Kt.y, Kt.z], 0.7, 1.2);
-      }
-      (B++, (V += it + 0.1));
+  };
+  const bush = (x, z, k = 1, flower = false) => {
+    Te(b, leafM[Math.floor(rnd() * 4)], [x, 0.35 * k, z], [0.75 * k, 0.55 * k, 0.75 * k]);
+    Te(b, leafM[Math.floor(rnd() * 4)], [x + 0.5 * k, 0.28 * k, z + 0.2 * k], [0.5 * k, 0.4 * k, 0.5 * k]);
+    if (flower)
+      for (let i = 0; i < 6; i++)
+        flowers.add([x + (rnd() - 0.5) * 1.4 * k, 0.55 * k + rnd() * 0.3, z + (rnd() - 0.5) * 1.2 * k], 0.09, FC[Math.floor(rnd() * FC.length)]);
+  };
+  const bed = (x, z, r = 1.2) => {
+    b.add(Rd, stoneM, [x, 0.06, z], [0, 0, 0], [r + 0.15, 0.12, r + 0.15]);
+    b.add(Rd, M("#5a3d24"), [x, 0.1, z], [0, 0, 0], [r, 0.1, r]);
+    for (let i = 0; i < 16; i++) {
+      const a = rnd() * 6.28, d = Math.sqrt(rnd()) * r * 0.9;
+      flowers.add([x + Math.cos(a) * d, 0.22 + rnd() * 0.12, z + Math.sin(a) * d], 0.1, FC[Math.floor(rnd() * FC.length)]);
     }
   };
-  ($("N"), $("S"));
-  for (const X of [-1, 1]) P9.mkCap(e, X, o[(X + 3) % o.length]);
-  return (
-    e.add(n.build()),
-    e.add(L.build()),
-    t.push({
-      minX: -200,
-      maxX: 200,
-      minZ: -20,
-      maxZ: r.facadeN + 0.2,
-    }),
-    t.push({
-      minX: -200,
-      maxX: 200,
-      minZ: r.facadeS - 0.2,
-      maxZ: 20,
-    }),
-    s.add(e),
-    e
+  const bench = (x, z, ry = 0) => {
+    const P = put(b, x, 0, z, ry);
+    for (const dz of [-0.1, 0.12]) P(Jt, woodM, [0, 0.5, dz], [1.8, 0.07, 0.2]);
+    for (const y of [0.78, 0.97]) P(Jt, woodM, [0, y, -0.26], [1.8, 0.12, 0.05]);
+    for (const dx of [-0.8, 0.8]) {
+      P(Jt, darkM, [dx, 0.25, 0], [0.06, 0.5, 0.5]);
+      P(Jt, darkM, [dx, 0.7, -0.26], [0.06, 0.9, 0.05]);
+    }
+  };
+  const lamp = (x, z) => {
+    bt(b, darkM, [x, 0.1, z], 0.2, 0.2);
+    bt(b, darkM, [x, 1.7, z], 0.06, 3.4);
+    ut(b, darkM, [x, 3.45, z], [0.5, 0.06, 0.5]);
+    Te(b, glowM, [x, 3.72, z], [0.2, 0.26, 0.2]);
+    Te(b, darkM, [x, 4, z], [0.27, 0.1, 0.27]);
+  };
+  const pot = (x, z, k = 1) => {
+    bt(b, potM, [x, 0.16 + 0.2 * k, z], 0.2 * k, 0.4 * k);
+    Te(b, leafM[2], [x, 0.16 + 0.62 * k, z], [0.34 * k, 0.3 * k, 0.34 * k]);
+    Te(b, leafM[1], [x + 0.1 * k, 0.16 + 0.82 * k, z], [0.2 * k, 0.2 * k, 0.2 * k]);
+  };
+
+  // ground, plaza and walkways
+  plane(700, 700, grassMat(), 0, 0, 0);
+  plane(132, 8, brickMat(55, 3.4), 0, 0.02, 1);
+  slab(132, 0.16, 5, tileMat(55, 2.1), 0, 0.08, -5.5);
+  slab(132, 0.16, 3, tileMat(55, 1.3), 0, 0.08, 6.5);
+  ut(b, curbM, [0, 0.1, -3.1], [132, 0.2, 0.2]);
+  ut(b, curbM, [0, 0.1, 5.1], [132, 0.2, 0.2]);
+
+  // hedges and flower beds along the walkways
+  for (const z of [-8.35, 8.35]) {
+    ut(b, hedgeM, [0, 0.38, z], [132, 0.76, 0.6]);
+    for (let x = -65; x <= 65; x += 1.1) {
+      if ((z < 0 && Math.abs(x) < 1.6) || (z > 0 && Math.abs(x - 15) < 1.6)) continue;
+      Te(b, hedgeM2, [x, 0.78, z], [0.62, 0.42, 0.42]);
+      if (rnd() > 0.82) flowers.add([x, 0.98, z + (z < 0 ? 0.3 : -0.3)], 0.1, FC[Math.floor(rnd() * FC.length)]);
+    }
+  }
+
+  // north park: paths, fountain, trees, benches, lamps
+  plane(132, 2.4, sandM, 0, 0.03, -14.2);
+  plane(2.4, 6.2, sandM, 0, 0.03, -11.4);
+  b.add(Rd, sandM, [0, 0.035, -15.5], [0, 0, 0], [6.4, 0.01, 6.4]);
+  b.add(Rd, stoneM, [0, 0.27, -15.5], [0, 0, 0], [3.5, 0.54, 3.5]);
+  b.add(Rd, waterM, [0, 0.55, -15.5], [0, 0, 0], [3.15, 0.04, 3.15]);
+  b.add(Rd, stoneM, [0, 0.95, -15.5], [0, 0, 0], [0.55, 1.4, 0.55]);
+  b.add(Rd, stoneM, [0, 1.6, -15.5], [0, 0, 0], [1.45, 0.26, 1.45]);
+  b.add(Rd, waterM, [0, 1.76, -15.5], [0, 0, 0], [1.25, 0.04, 1.25]);
+  b.add(Rd, stoneM, [0, 2.05, -15.5], [0, 0, 0], [0.25, 0.7, 0.25]);
+  b.add(new we(0.05, 0.3, 1.5, 10), sprayM, [0, 2.8, -15.5], [0, 0, 0], [1, 1, 1]);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * 6.28;
+    b.add(new we(0.03, 0.12, 1.1, 8), sprayM, [Math.cos(a) * 0.55, 2.55, -15.5 + Math.sin(a) * 0.55], [Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5], [1, 1, 1]);
+  }
+  for (const x of [-8, 8]) bench(x, -12.2, 0);
+  for (const x of [-7, 7]) bench(x, -18.6, Math.PI);
+  for (const x of [-30, -18, 18, 30, 42, -42]) bench(x, -12.2, 0);
+  for (let x = -60; x <= 60; x += 12) if (Math.abs(x) > 3) lamp(x, -12.8);
+  for (const [x, z] of [[-11, -15.5], [11, -15.5], [-5, -10], [5, -10], [-20, -11], [20, -11], [-36, -11], [36, -11]]) bed(x, z, 1.1);
+  for (let x = -66; x <= 66; x += 5.2) {
+    const nx = x + (rnd() - 0.5) * 3;
+    if (Math.abs(nx) > 14) tree(b, nx, -10 - rnd() * 2.5, 0.85 + rnd() * 0.4);
+    if (Math.abs(x) > 17 && Math.round((x + 66) / 5.2) % 2 === 0) tree(b, x + (rnd() - 0.5) * 3, -18.5 - rnd() * 3, 1 + rnd() * 0.5);
+    if (rnd() > 0.45) bush(x + 2.4, -9.6, 0.9 + rnd() * 0.4, true);
+  }
+  for (const x of [-22, 22]) tree(b, x, -20.4, 1.1);
+
+  // highway (empty road) behind the north park
+  slab(400, 0.14, 1.8, tileMat(160, 0.8), 0, 0.07, -23.1);
+  plane(400, 12.6, asphaltMat(66, 2), 0, 0.03, -30.3);
+  for (const z of [-24.1, -36.5]) ut(b, yellowM, [0, 0.05, z], [400, 0.02, 0.18]);
+  for (const z of [-30.15, -30.45]) ut(b, yellowM, [0, 0.05, z], [400, 0.02, 0.1]);
+  for (const z of [-27.2, -33.4]) plane(400, 0.2, dashMat, 0, 0.055, z, false);
+  slab(400, 0.14, 2.2, tileMat(160, 1), 0, 0.07, -38);
+  ut(b, curbM, [0, 0.25, -22.15], [400, 0.06, 0.08]);
+  for (let x = -100; x <= 100; x += 2) bt(b, curbM, [x, 0.32, -22.15], 0.05, 0.64);
+  for (let x = -96; x <= 96; x += 24) {
+    bt(b, darkM, [x, 3.2, -23.3], 0.09, 6.4);
+    ut(b, darkM, [x, 6.3, -24.6], [0.12, 0.12, 2.8]);
+    Te(b, glowM, [x, 6.1, -25.9], [0.35, 0.14, 0.35]);
+  }
+  for (let x = -100; x <= 100; x += 7) {
+    tree(b, x + (rnd() - 0.5) * 3, -41 - rnd() * 3, 1.2 + rnd() * 0.6);
+    tree(b, x + 3 + (rnd() - 0.5) * 2, -39.2, 0.8 + rnd() * 0.3);
+  }
+  for (let x = -120; x <= 120; x += 22) Te(b, hillM[Math.floor(rnd() * 3)], [x + rnd() * 6, -3, -66 - rnd() * 14], [16 + rnd() * 6, 9 + rnd() * 5, 12]);
+
+  // south park: pond, bridge, paths, trees, benches
+  plane(132, 2.2, sandM, 0, 0.03, 12.2);
+  plane(2.4, 4.6, sandM, 15, 0.03, 10.5);
+  b.add(Rd, sandM, [-24, 0.03, 18], [0, 0, 0], [8.6, 0.01, 5.8]);
+  b.add(Rd, stoneM, [-24, 0.07, 18], [0, 0, 0], [7.6, 0.12, 5]);
+  b.add(Rd, waterM, [-24, 0.1, 18], [0, 0, 0], [7.3, 0.04, 4.7]);
+  for (const [dx, dz, r] of [[-3, -1, 0.5], [2.4, 1.3, 0.55], [-1, 2, 0.45], [4, -1.5, 0.42], [-4.6, 1.4, 0.5], [0.8, -2.4, 0.4]]) {
+    b.add(Rd, lilyM, [-24 + dx, 0.13, 18 + dz], [0, 0, 0], [r, 0.02, r]);
+    if (dx > 0) flowers.add([-24 + dx, 0.2, 18 + dz], 0.1, "#ff8fb1");
+  }
+  for (let i = 0; i < 11; i++) {
+    const u = i / 10, a = Math.sin(u * Math.PI);
+    b.add(Jt, woodM, [-24, 0.2 + 0.7 * a, 12.8 + u * 10.4], [Math.cos(u * Math.PI) * 0.45, 0, 0], [1.7, 0.1, 1.0]);
+  }
+  for (const sx of [-0.8, 0.8])
+    for (let i = 0; i < 6; i++) {
+      const u = i / 5, a = Math.sin(u * Math.PI);
+      bt(b, trunkM, [-24 + sx, 0.65 + 0.7 * a, 12.8 + u * 10.4], 0.05, 0.9);
+    }
+  for (const sx of [-0.8, 0.8]) ut(b, trunkM, [-24 + sx, 1.45, 18], [0.06, 0.06, 10.4]);
+  for (const x of [-4, 8, 22, 36, 50]) bench(x, 10.4, Math.PI);
+  for (const x of [-12, 4, 24, 44]) bench(x, 13.9, 0);
+  for (let x = -60; x <= 60; x += 12) if (Math.abs(x - 15) > 3) lamp(x, 11.4);
+  for (const [x, z] of [[-8, 10], [28, 10], [38, 15], [8, 16], [-44, 10]]) bed(x, z, 1.1);
+  for (let x = -66; x <= 66; x += 5.4) {
+    const nx = x + (rnd() - 0.5) * 3;
+    if (Math.abs(nx + 24) > 9 || true) tree(b, nx, 15 + rnd() * 3.2, 1 + rnd() * 0.5);
+    if (Math.round((x + 66) / 5.4) % 2 === 0) tree(b, x + 2 + (rnd() - 0.5) * 3, 22 + rnd() * 4, 1.1 + rnd() * 0.6);
+    if (rnd() > 0.4) bush(x + 1.5, 9.4, 0.9 + rnd() * 0.4, true);
+  }
+  for (let x = -120; x <= 120; x += 22) Te(b, hillM[Math.floor(rnd() * 3)], [x + rnd() * 6, -3, 48 + rnd() * 14], [16 + rnd() * 6, 9 + rnd() * 5, 12]);
+
+  // seating area, potted plants, menu board, queue ropes
+  const sx = 10.8, sz = -5.5;
+  bt(b, darkM, [sx, 0.16 + 0.37, sz], 0.05, 0.74);
+  b.add(Rd, woodM, [sx, 0.16 + 0.76, sz], [0, 0, 0], [0.62, 0.05, 0.62]);
+  bt(b, darkM, [sx, 0.16 + 1.2, sz], 0.025, 2.1);
+  const umbrellaM = new ln({ roughness: 0.9, side: Ie, map: Xo("#d63a1f", "#fff1d6", 8) });
+  const um = new dt(new we(0.03, 1.55, 0.55, 16, 1, true), umbrellaM);
+  um.position.set(sx, 0.16 + 2.3, sz);
+  um.castShadow = true;
+  e.add(um);
+  for (const [dx, dz] of [[-1.0, 0.2], [0.95, 0.25], [0.1, 1.0]]) {
+    bt(b, woodM, [sx + dx, 0.16 + 0.22, sz + dz], 0.2, 0.44);
+    b.add(Rd, M("#e8731a"), [sx + dx, 0.16 + 0.46, sz + dz], [0, 0, 0], [0.24, 0.05, 0.24]);
+  }
+  t.push({ minX: sx - 1.3, maxX: sx + 1.3, minZ: sz - 0.8, maxZ: sz + 1.3 });
+  for (const [x, z, k] of [[-3.4, -4.4, 1.2], [3.4, -4.4, 1.2], [-3.4, -7.2, 1], [3.4, -7.2, 1], [16.5, -6.6, 1.1], [5.6, 6.4, 1.1], [-8, 6.6, 1]]) pot(x, z, k);
+  for (const [x, z] of [[-3.4, -4.4], [3.4, -4.4]]) t.push({ minX: x - 0.3, maxX: x + 0.3, minZ: z - 0.3, maxZ: z + 0.3 });
+  {
+    const [cv, cx] = Yn(256, 340);
+    cx.fillStyle = "#26292b";
+    cx.fillRect(0, 0, 256, 340);
+    cx.strokeStyle = "#cdb48a";
+    cx.lineWidth = 8;
+    cx.strokeRect(6, 6, 244, 328);
+    cx.textAlign = "center";
+    cx.fillStyle = "#ffd23f";
+    cx.font = "bold 46px sans-serif";
+    cx.fillText("Pani Puri", 128, 66);
+    cx.fillStyle = "#f4f1e6";
+    cx.font = "bold 34px sans-serif";
+    ["Normal", "Spicy", "Masala"].forEach((l, i) => cx.fillText(l, 128, 140 + i * 56));
+    cx.fillStyle = "#ff6b8b";
+    cx.fillText("\u2665", 128, 316);
+    const board = new dt(new _n(0.72, 0.95), new ln({ map: jn(cv, 1, 1, false), roughness: 0.9 }));
+    board.position.set(-3.1, 0.16 + 0.8, -2.85);
+    board.rotation.y = 0.18;
+    e.add(board);
+    ut(b, woodM, [-3.1, 0.16 + 0.8, -2.89], [0.8, 1.03, 0.05], [0, 0.18, 0]);
+    t.push({ minX: -3.55, maxX: -2.65, minZ: -3.3, maxZ: -2.5 });
+  }
+  const rz = -0.8;
+  for (let x = 1; x <= 15.01; x += 2) {
+    bt(b, chromeM, [x, 0.02 + 0.45, rz], 0.04, 0.9);
+    bt(b, chromeM, [x, 0.04, rz], 0.14, 0.04);
+    Te(b, chromeM, [x, 0.98, rz], 0.07);
+    if (x < 15) ut(b, ropeM, [x + 1, 0.02 + 0.76, rz], [1.9, 0.045, 0.045]);
+  }
+
+  // end-of-street tree walls (move outward as areas unlock)
+  P9.cap = P9.cap || {};
+  for (const X of [-1, 1]) {
+    const cb = new cn();
+    for (let cxp = -6; cxp <= 6; cxp += 4.2)
+      for (let cz = -24; cz <= 24; cz += 4.4) tree(cb, cxp + (rnd() - 0.5) * 2, cz + (rnd() - 0.5) * 2, 1.7 + rnd() * 0.7, -8);
+    const cg = cb.build();
+    cg.position.set(X * 74, 8, 0);
+    e.add(cg);
+    P9.cap[X] = cg;
+  }
+
+  e.add(b.build());
+  e.add(flowers.build());
+  t.push({ minX: -200, maxX: 200, minZ: -20, maxZ: -7.8 });
+  t.push({ minX: -200, maxX: 200, minZ: 7.8, maxZ: 20 });
+  s.add(e);
+  return e;
+}
+
+/* v23 street upgrade: roads, kerbs, electric poles + wires, street lamps, shop signs, carts, swaying trees */
+function streetUpgrade(s, t) {
+  const g = new Qt();
+  g.name = "street-upgrade";
+  const b = new cn(),
+    w = new jy(),
+    rnd = Gy(2323),
+    M = (c, o = {}) => I(c, { rough: 0.9, ...o }),
+    WHITE = M("#f4f1e6"),
+    RED = M("#d6401f"),
+    YEL = M("#f2c230"),
+    CONC = M("#a29c90"),
+    STEEL = M("#2f3338", { metal: 0.4, rough: 0.5 }),
+    WOOD = M("#8a5a32"),
+    DWOOD = M("#5a3d24"),
+    INS = M("#d9e2e6", { rough: 0.3 }),
+    GREY = M("#6d7378", { rough: 0.5, metal: 0.5 }),
+    PAVE = new ln({ roughness: 0.93, map: wy(120, 1.3) }),
+    GLOW = I("#fff5cf", { emissive: "#ffd88a", emissiveIntensity: 0.6 }),
+    ROAD_SEAM = M("#292e32"),
+    ROAD_WEAR = M("#5b5d5c"),
+    BRASS = M("#efd18a", { metal: 0.35 }),
+    glows = [],
+    pools = [];
+  const drainDisc = new we(1, 1, 1, 16, 1);
+
+  const mat = (rx, ry) =>
+    new ln({
+      roughness: 0.95,
+      map: (() => {
+        const [c, x] = Yn(256, 256);
+        x.fillStyle = "#3f434a";
+        x.fillRect(0, 0, 256, 256);
+        const grain = zr(5);
+        Sl(x, 256, 256, 4000, grain, ["#34383e", "#4c5057", "#2c2f34", "#5a5e65"]);
+        for (let j = 0; j < 16; j++) {
+          x.strokeStyle = j % 3 ? "rgba(130,130,124,.10)" : "rgba(12,15,18,.15)";
+          x.lineWidth = 0.6 + grain();
+          x.beginPath();
+          const sx = grain() * 256, sy = grain() * 256;
+          x.moveTo(sx, sy);
+          x.lineTo(sx + (grain() - 0.5) * 42, sy + (grain() - 0.5) * 45);
+          x.stroke();
+        }
+        return jn(c, rx, ry);
+      })(),
+    });
+  const dash = (len) =>
+    new ln({
+      roughness: 0.9,
+      transparent: true,
+      map: (() => {
+        const [c, x] = Yn(256, 32);
+        x.fillStyle = "#f4f1e6";
+        x.fillRect(0, 10, 128, 12);
+        return jn(c, len / 6, 1);
+      })(),
+    });
+  const plane = (wd, d, m, x, y, z) => {
+    const p = new dt(new _n(wd, d), m);
+    p.rotation.x = -Ee;
+    p.position.set(x, y, z);
+    p.receiveShadow = true;
+    g.add(p);
+  };
+
+  const road = (zc, width, len, out) => {
+    plane(len, width, mat(len / 6, width / 6), 0, 0.034, zc);
+    plane(len, 0.2, dash(len), 0, 0.058, zc);
+    for (const dz of [-1, 1]) ut(b, YEL, [0, 0.05, zc + dz * (width / 2 - 0.5)], [len, 0.02, 0.12], [0, 0, 0], { cast: !1 });
+    // Worn shoulders, expansion seams and inset reflectors break up the long road.
+    for (const side of [-1, 1]) {
+      ut(b, ROAD_WEAR, [0, 0.042, zc + side * (width / 2 - 1.04)], [len, 0.006, 0.36], [0, 0, 0], { cast: !1 });
+      for (let x = -len / 2 + 5; x < len / 2 - 3; x += 10)
+        ut(b, BRASS, [x, 0.056, zc + side * (width / 2 - 0.82)], [0.17, 0.009, 0.1], [0, 0, 0], { cast: !1 });
+      for (let x = -len / 2 + 12; x < len / 2 - 9; x += 24) {
+        ut(b, ROAD_SEAM, [x, 0.052, zc + side * (width / 2 - 0.35)], [0.62, 0.009, 0.28], [0, 0, 0], { cast: !1 });
+        for (let k = -1; k <= 1; k++)
+          ut(b, STEEL, [x + k * 0.19, 0.061, zc + side * (width / 2 - 0.35)], [0.05, 0.006, 0.18], [0, 0, 0], { cast: !1 });
+      }
+    }
+    for (let x = -len / 2 + 22; x < len / 2 - 10; x += 27)
+      ut(b, ROAD_SEAM, [x, 0.041, zc], [0.025, 0.004, width - 1.9], [0, 0, 0], { cast: !1 });
+    for (let x = -72; x <= 72; x += 36) {
+      if (out.zebra.some((cx) => Math.abs(cx - x) < 7)) continue;
+      b.add(drainDisc, STEEL, [x, 0.046, zc + width * 0.24], [0, 0, 0], [0.53, 0.016, 0.53], { cast: !1 });
+      b.add(drainDisc, ROAD_SEAM, [x, 0.057, zc + width * 0.24], [0, 0, 0], [0.42, 0.012, 0.42], { cast: !1 });
+      for (let i = -1; i <= 1; i++)
+        ut(b, GREY, [x + i * 0.2, 0.067, zc + width * 0.24], [0.055, 0.006, 0.47], [0, 0, 0], { cast: !1 });
+    }
+    for (const dz of [-1, 1])
+      for (let x = -len / 2 + 1; x < len / 2; x += 2) {
+        const k = Math.round((x + len / 2) / 2) % 2;
+        ut(b, k ? RED : WHITE, [x, 0.16, zc + dz * (width / 2 + 0.05)], [2, 0.32, 0.22]);
+      }
+    for (const cx of out.zebra)
+      for (let i = 0; i < 8; i++)
+        ut(b, WHITE, [cx + (i - 3.5) * 0.85, 0.052, zc], [0.5, 0.012, width - 2.2], [0, 0, 0], { cast: !1 });
+    // Tactile crossing approaches sit on the pedestrian side of each kerb.
+    for (const cx of out.zebra)
+      for (const side of [-1, 1])
+        for (let row = 0; row < 3; row++)
+          for (let col = 0; col < 7; col++)
+            b.add(drainDisc, BRASS, [cx + (col - 3) * 0.27, 0.17, zc + side * (width / 2 + 0.48 + row * 0.16)], [0, 0, 0], [0.055, 0.008, 0.055], { cast: !1 });
+  };
+
+  const lampPost = (x, z, dir, h = 5.6) => {
+    bt(b, STEEL, [x, 0.15, z], 0.2, 0.3);
+    bt(b, STEEL, [x, h / 2, z], 0.07, h);
+    ut(b, STEEL, [x, h + 0.05, z + dir * 0.65], [0.1, 0.1, 1.3]);
+    ut(b, STEEL, [x, h + 0.12, z + dir * 1.25], [0.5, 0.07, 0.5]);
+    ut(b, BRASS, [x, h + 0.015, z + dir * 1.25], [0.55, 0.045, 0.55]);
+    Te(b, GLOW, [x, h - 0.08, z + dir * 1.25], [0.2, 0.26, 0.2]);
+    ut(b, STEEL, [x, h - 0.25, z + dir * 1.25], [0.42, 0.045, 0.42]);
+    glows.push([x, h - 0.08, z + dir * 1.25]);
+    pools.push([x, z + dir * 1.25]);
+  };
+
+  const epole = (x, z, h, face) => {
+    bt(b, CONC, [x, h / 2, z], 0.15, h);
+    bt(b, CONC, [x, 0.5, z], 0.22, 1);
+    const ay = h - 0.45;
+    ut(b, DWOOD, [x, ay, z], [0.14, 0.14, 2.6]);
+    ut(b, DWOOD, [x, ay - 1.0, z], [0.12, 0.12, 1.7]);
+    ut(b, DWOOD, [x, ay - 0.5, z + 0.45], [0.06, 1.1, 0.06], [0.5, 0, 0]);
+    ut(b, DWOOD, [x, ay - 0.5, z - 0.45], [0.06, 1.1, 0.06], [-0.5, 0, 0]);
+    for (const dz of [-1.1, 0, 1.1]) bt(b, INS, [x, ay + 0.17, z + dz], 0.045, 0.22);
+    for (const dz of [-0.7, 0.7]) bt(b, INS, [x, ay - 0.83, z + dz], 0.045, 0.22);
+    if (rnd() > 0.45) bt(b, GREY, [x + 0.34, ay - 1.7, z], 0.26, 0.8);
+    if (rnd() > 0.5) ut(b, M("#16407a"), [x, 2.4, z + face * 0.17], [0.34, 0.26, 0.04], [0, 0, 0], { cast: !1 });
+    return ay;
+  };
+
+  const wires = (xs, z, h, sag) => {
+    const ay = h - 0.45;
+    for (let i = 0; i < xs.length - 1; i++) {
+      const d = Math.abs(xs[i + 1] - xs[i]),
+        n = sag * (Math.min(d, 18) / 12);
+      for (const dz of [-1.1, 0, 1.1]) w.span([xs[i], ay + 0.3, z + dz], [xs[i + 1], ay + 0.3, z + dz], n, 8);
+      for (const dz of [-0.7, 0.7]) w.span([xs[i], ay - 0.7, z + dz], [xs[i + 1], ay - 0.7, z + dz], n * 1.1, 8);
+    }
+  };
+
+  const signMesh = (text, bg, fg, wd, x, y, z, ry) => {
+    const [c, x2] = Yn(256, 64);
+    x2.fillStyle = bg;
+    x2.fillRect(0, 0, 256, 64);
+    x2.strokeStyle = fg;
+    x2.lineWidth = 4;
+    x2.strokeRect(4, 4, 248, 56);
+    x2.fillStyle = fg;
+    x2.font = "bold 38px sans-serif";
+    x2.textAlign = "center";
+    x2.textBaseline = "middle";
+    x2.fillText(text, 128, 34);
+    const map = jn(c, 1, 1, false),
+      m = new dt(new _n(wd, wd / 4), new ln({ map, emissiveMap: map, emissive: "#ffffff", emissiveIntensity: 0.45, roughness: 0.8 }));
+    m.position.set(x, y, z);
+    m.rotation.y = ry;
+    g.add(m);
+  };
+
+  const kiosk = (x, z, dir, name, body, bg, fg) => {
+    const BM = M(body);
+    ut(b, BM, [x, 1.05, z], [3.2, 2.1, 1.5]);
+    ut(b, DWOOD, [x, 0.9, z + dir * 0.78], [2.6, 0.08, 0.5]);
+    ut(b, M("#2a1f18"), [x, 1.35, z + dir * 0.76], [2.4, 0.9, 0.04], [0, 0, 0], { cast: !1 });
+    ut(b, RED, [x, 2.35, z + dir * 0.35], [3.5, 0.1, 2.0], [dir * 0.12, 0, 0]);
+    for (let i = -3; i <= 3; i += 2) ut(b, WHITE, [x + i * 0.46, 2.351, z + dir * 0.35], [0.46, 0.105, 2.02], [dir * 0.12, 0, 0]);
+    signMesh(name, bg, fg, 2.8, x, 2.95, z + dir * 0.2, dir > 0 ? 0 : Math.PI);
+    ut(b, STEEL, [x - 1.2, 2.65, z + dir * 0.2], [0.06, 0.6, 0.06]);
+    ut(b, STEEL, [x + 1.2, 2.65, z + dir * 0.2], [0.06, 0.6, 0.06]);
+    for (let i = 0; i < 4; i++) Te(b, M(["#e8731a", "#d6401f", "#f2c230", "#4e9d2d"][i]), [x - 0.9 + i * 0.6, 1.02, z + dir * 0.78], 0.15);
+  };
+
+  const cart = (x, z, ry, fruit) => {
+    const c = Math.cos(ry),
+      sn_ = Math.sin(ry),
+      P = (lx, y, lz) => [x + lx * c + lz * sn_, y, z - lx * sn_ + lz * c];
+    ut(b, WOOD, P(0, 0.85, 0), [1.9, 0.1, 1.0], [0, ry, 0]);
+    ut(b, WOOD, P(0, 0.55, 0), [1.8, 0.5, 0.9], [0, ry, 0]);
+    for (const sx of [-0.7, 0.7]) bt(b, STEEL, P(sx, 0.38, 0.53), 0.36, 0.07, [Ee, ry, 0]);
+    for (const sx of [-0.7, 0.7]) bt(b, STEEL, P(sx, 0.38, -0.53), 0.36, 0.07, [Ee, ry, 0]);
+    ut(b, STEEL, P(1.6, 0.9, 0), [1.4, 0.05, 0.05], [0, ry, 0]);
+    for (const sx of [-0.85, 0.85]) bt(b, STEEL, P(sx, 1.65, 0.4), 0.025, 1.6);
+    ut(b, M(fruit[3]), P(0, 2.5, 0), [2.1, 0.07, 1.4], [0, ry, 0.12]);
+    for (let i = 0; i < 9; i++) Te(b, M(fruit[i % 3]), P(-0.7 + (i % 5) * 0.35, 0.98, ((i * 7) % 3 - 1) * 0.25), 0.13);
+    t.push({ minX: x - 1, maxX: x + 1, minZ: z - 1, maxZ: z + 1 });
+  };
+
+  /* north road (existing highway): poles, wires, lamps, kiosks, carts */
+  road(-30.3, 12.4, 400, { zebra: [-34, 22] });
+  plane(400, 1.65, PAVE, 0, 0.153, -23.1);
+  plane(400, 1.65, PAVE, 0, 0.153, -38);
+  const nx = [];
+  for (let x = -81; x <= 81; x += 18) nx.push(x);
+  nx.forEach((x) => epole(x, -24.4, 9.4, 1));
+  wires(nx, -24.4, 9.4, 0.7);
+  for (let x = -72; x <= 72; x += 18) if (x % 24) lampPost(x, -23.3, -1, 5.8);
+  const fx = [];
+  for (let x = -84; x <= 84; x += 21) fx.push(x);
+  fx.forEach((x) => epole(x, -37.8, 7.8, -1));
+  wires(fx, -37.8, 7.8, 0.6);
+  for (let x = -63; x <= 63; x += 21) lampPost(x, -37.2, 1, 5.4);
+  [[-52, "CHAI", "#6f4a2d", "#f5d36b", "#3a2412"], [-31.5, "PAAN", "#3f7a52", "#fff1d6", "#1f4a2f"], [12, "JUICE", "#c7552b", "#fff3c0", "#7a2c10"], [31.5, "SWEETS", "#8a3f6f", "#ffe9a8", "#4a1d3a"], [66, "KIRANA", "#3e5f8a", "#fff1d6", "#1d3050"]].forEach(
+    ([x, n, body, fg, bg]) => kiosk(x, -23.3, 1, n, body, bg, fg),
   );
+  [[-38, 0], [-2, 1], [20, 2], [56, 0]].forEach(([x, k]) =>
+    cart(x, -23.0, 0, [["#e8731a", "#d6401f", "#f2c230", "#2f8f3a"], ["#e0245e", "#f2c230", "#8bd04e", "#d6401f"], ["#ffd23f", "#e8731a", "#6bbd3b", "#2a7bbd"]][k]),
+  );
+  [[-44, "TEA STALL", "#274b6e", "#ffe9a8", "#14283d"], [-6, "MEDICAL", "#3f7a52", "#ffffff", "#1c5a2c"], [34, "BAKERY", "#a8693a", "#fff1d6", "#4a2a10"]].forEach(
+    ([x, n, body, fg, bg]) => kiosk(x, -38.9, 1, n, body, bg, fg),
+  );
+  /* centre-park poles (visible behind the stall) with wires crossing to the road poles */
+  const px = [];
+  for (let x = -55; x <= 55; x += 12) if (Math.abs(x) > 8) px.push(x);
+  px.forEach((x) => epole(x, -9.5, 8.6, 1));
+  wires(px, -9.5, 8.6, 0.55);
+  for (let i = 0; i < px.length; i += 2) {
+    const ax = px[i],
+      ay = 8.6 - 0.45;
+    for (const dz of [-0.7, 0.7]) w.span([ax, ay - 0.7, -9.5 + dz], [nx[Math.min(nx.length - 1, Math.round((ax + 81) / 18))], 9.4 - 0.45 - 0.7, -24.4], 0.9, 12);
+  }
+
+  /* south street */
+  road(39, 10, 300, { zebra: [-20, 26] });
+  plane(300, 2.2, PAVE, 0, 0.036, 32.4);
+  plane(300, 2.2, PAVE, 0, 0.036, 45.8);
+  const sx = [];
+  for (let x = -81; x <= 81; x += 18) sx.push(x);
+  sx.forEach((x) => epole(x, 31.9, 8.8, 1));
+  wires(sx, 31.9, 8.8, 0.7);
+  for (let x = -72; x <= 72; x += 18) lampPost(x, 32.5, 1, 5.6);
+  [[-48, "DHABA", "#8a3f2f", "#ffe9a8", "#4a1d10"], [-6, "CHAI", "#6f4a2d", "#f5d36b", "#3a2412"], [38, "SNACKS", "#3e5f8a", "#fff1d6", "#1d3050"]].forEach(
+    ([x, n, body, fg, bg]) => kiosk(x, 33.2, -1, n, body, bg, fg),
+  );
+  [[-22, 1], [14, 0], [58, 2]].forEach(([x, k]) =>
+    cart(x, 33.0, Math.PI, [["#e8731a", "#d6401f", "#f2c230", "#2f8f3a"], ["#e0245e", "#f2c230", "#8bd04e", "#d6401f"], ["#ffd23f", "#e8731a", "#6bbd3b", "#2a7bbd"]][k]),
+  );
+
+  /* glow halos and ground light pools around lamps */
+  for (let x = -60; x <= 60; x += 12) if (Math.abs(x) > 3) { glows.push([x, 3.72, -12.8]); pools.push([x, -12.8]); }
+  for (let x = -60; x <= 60; x += 12) if (Math.abs(x - 15) > 3) { glows.push([x, 3.72, 11.4]); pools.push([x, 11.4]); }
+  for (let x = -96; x <= 96; x += 24) glows.push([x, 6.1, -25.9]);
+  const halo = [0, 1, 2].map(
+    (i) => new qe({ color: 0xffc46a, transparent: true, opacity: 0.4, depthWrite: false, blending: Bo, fog: false }),
+  );
+  const halo2 = [0, 1, 2].map(
+    (i) => new qe({ color: 0xffa94a, transparent: true, opacity: 0.14, depthWrite: false, blending: Bo, fog: false }),
+  );
+  [0, 1, 2].forEach((k) => {
+    const a = new as(new $e(1, 10, 8), halo[k]),
+      c2 = new as(new $e(1, 10, 8), halo2[k]);
+    glows.forEach((p, i) => {
+      if (i % 3 !== k) return;
+      a.add(p, 0.38);
+      c2.add(p, 1.15);
+    });
+    g.add(a.build(), c2.build());
+  });
+  {
+    const [cv, cx] = Yn(64, 64),
+      gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, "rgba(255,190,100,0.5)");
+    gr.addColorStop(1, "rgba(255,190,100,0)");
+    cx.fillStyle = gr;
+    cx.fillRect(0, 0, 64, 64);
+    const tx = new rs(cv);
+    tx.colorSpace = ve;
+    const pm = new qe({ map: tx, transparent: true, depthWrite: false, blending: Bo, fog: false }),
+      pl = new as(new _n(6.5, 6.5).rotateX(-Ee), pm);
+    pools.forEach(([x, z]) => pl.add([x, 0.1, z]));
+    const pmesh = pl.build();
+    pmesh.renderOrder = 1;
+    g.add(pmesh);
+  }
+
+  g.add(b.build());
+  g.add(w.build());
+  s.add(g);
+
+  /* gentle animation: clouds, tree sway, lamp flicker */
+  if (!window.__ppStreetAnim) {
+    window.__ppStreetAnim = !0;
+    let last = 0;
+    const tick = (ms) => {
+      requestAnimationFrame(tick);
+      if (document.hidden || ms - last < 33) return;
+      last = ms;
+      const T = ms / 1000;
+      SKY_T.value = T;
+      GLOW.emissiveIntensity = 1.5 + 0.22 * Math.sin(T * 2.3) + 0.12 * Math.sin(T * 6.1);
+      for (let i = 0; i < 3; i++) {
+        const f = 1 + 0.14 * Math.sin(T * (2.1 + i * 0.7) + i * 2) + 0.07 * Math.sin(T * (5.3 + i) + i);
+        halo[i].opacity = 0.4 * f;
+        halo2[i].opacity = 0.14 * f;
+      }
+    };
+    requestAnimationFrame(tick);
+  }
+  return g;
+}
+
+/* v24 scenery: planted borders, living park ground and pond railings.
+   These are cosmetic only: the original stall, paths and colliders stay intact. */
+function parkDetailUpgrade(scene) {
+  const g = new Qt();
+  g.name = "park-details-v24";
+  const b = new cn(), rnd = Gy(2406),
+    BORDER = I("#c88450", { rough: 0.92 }),
+    STONE = I("#e1c99a", { rough: 0.92 }),
+    SOIL = I("#70472f", { rough: 1 }),
+    WOOD = I("#865533", { rough: 0.85 }),
+    DARK_WOOD = I("#60442e", { rough: 0.86 }),
+    GRASS = I("#70ac40", { rough: 1 }),
+    LEAF = I("#438633", { rough: 1 }),
+    BLOOM = I("#ffffff", { rough: 0.8 });
+  const buds = new as(new $e(1, 5, 4), BLOOM);
+  const blade = new we(0, 0.13, 0.36, 4, 1);
+  const colors = ["#ffcf58", "#ff9273", "#f1eac7", "#df6e7a"];
+
+  // Brick-coloured paver inlays give the stall frontage a clear street edge.
+  for (const z of [-6.95, 6.95]) {
+    ut(b, BORDER, [0, 0.164, z], [132, 0.009, 0.13], [0, 0, 0], { cast: !1 });
+    for (let x = -64; x < 64; x += 3.2)
+      ut(b, BORDER, [x, 0.164, z + (z < 0 ? 0.16 : -0.16)], [0.07, 0.009, 0.22], [0, 0, 0], { cast: !1 });
+  }
+
+  // Neat sandstone edging follows the park paths, interrupted at the fountain.
+  for (const z of [-12.95, -15.46, 11.04, 13.34])
+    for (let x = -64; x < 64; x += 1.6) {
+      if (z < 0 && Math.abs(x) < 5.8) continue;
+      ut(b, STONE, [x, 0.055, z], [1.42, 0.075, 0.09], [0, 0, 0], { cast: !1 });
+    }
+
+  // Flower troughs frame the north park without narrowing the queue route.
+  for (const [x, z] of [[-13, -10.3], [13, -10.3], [-29, -10.5], [29, -10.5], [12, 9.5], [32, 9.5]]) {
+    ut(b, BORDER, [x, 0.2, z], [2.6, 0.4, 0.65]);
+    ut(b, SOIL, [x, 0.405, z], [2.35, 0.035, 0.48], [0, 0, 0], { cast: !1 });
+    for (let i = 0; i < 13; i++) {
+      const px = x - 1.08 + (i % 7) * 0.34, pz = z + (i < 7 ? -0.14 : 0.14);
+      Te(b, LEAF, [px, 0.48, pz], [0.19, 0.22, 0.18]);
+      buds.add([px, 0.66 + rnd() * 0.1, pz], 0.075, colors[Math.floor(rnd() * colors.length)]);
+    }
+  }
+
+  // Small patches of undergrowth are kept clear of the paths and pond.
+  for (let i = 0; i < 230; i++) {
+    const x = (rnd() - 0.5) * 130;
+    const north = i % 2 === 0;
+    const z = north ? -17.4 - rnd() * 4.2 : 16.2 + rnd() * 6.4;
+    if ((north && Math.abs(x) < 5.5) || (!north && x > -34 && x < -14 && z < 23)) continue;
+    b.add(blade, GRASS, [x, 0.18, z], [0, rnd() * 6, 0], [0.7 + rnd() * 0.6, 0.7 + rnd() * 0.8, 0.7 + rnd() * 0.6], { cast: !1 });
+    if (i % 4 === 0) buds.add([x + 0.08, 0.37, z], 0.065, colors[i % colors.length]);
+  }
+
+  // The pond receives an open-sided low railing; the bridge entrance stays open.
+  for (const [za, xa, xb] of [[12.1, -33.5, -27.4], [12.1, -20.6, -14.5], [23.5, -33.5, -14.5]]) {
+    for (let x = xa; x <= xb + 0.01; x += 1.5) {
+      bt(b, DARK_WOOD, [x, 0.39, za], 0.055, 0.78);
+      Te(b, STONE, [x, 0.81, za], 0.08);
+    }
+    ut(b, WOOD, [(xa + xb) / 2, 0.7, za], [xb - xa + 0.14, 0.055, 0.065]);
+    ut(b, WOOD, [(xa + xb) / 2, 0.36, za], [xb - xa + 0.14, 0.04, 0.055]);
+  }
+
+  g.add(b.build(), buds.build());
+  scene.add(g);
 }
 
 const Be = 0.16,
@@ -31363,24 +31738,6 @@ const os = [0, 0, 0],
     ],
     [oM(), [wt(1.5, be), wt(16, Se), wt(-22, Se)]],
     [
-      aM(),
-      [wt(-20, be), wt(24, be, 0.15), wt(8, Se, Ln - 0.2), wt(-18, Se, Ln)],
-    ],
-    [
-      cM(),
-      [
-        wt(-33, be),
-        wt(30, be),
-        wt(-12, Se, Ln),
-        wt(36, Se, Ln + 0.1),
-        wt(54, Se, Ln),
-      ],
-    ],
-    [lM(), [wt(-46, -6.5, 0)]],
-    [hM(), [wt(38, -6.9)]],
-    [uM(), [wt(20, be), wt(-20, Se, Ln)]],
-    [fM(), [wt(-24, be), wt(4, Se, Ln)]],
-    [
       pM(),
       [wt(12, -3.3), wt(14, -3.3), wt(20, -3.3), wt(12, 5.3), wt(20, 5.3)],
     ],
@@ -31516,25 +31873,8 @@ function xM(s, t) {
   e.name = "street-details";
   for (const [i, r] of mM())
     (e.add(Lu(i, r)), r.forEach((o) => t.push(i.collider(o))));
-  (e.add(Lu(dM(), [wt(3, 6.9, 0.4), wt(-44, 6.6, -0.6)])),
-    gM(e, t, -38, 6.35),
-    _M(e));
-  const n = new cn();
-  return (
-    n.add(
-      on.quad("cold", 1.4, 0.35),
-      on.material,
-      [38, Xe + 0.34, -6.5],
-      [0, 0, 0],
-      [1, 1, 1],
-      {
-        cast: !1,
-      },
-    ),
-    e.add(n.build()),
-    s.add(e),
-    e
-  );
+  e.add(Lu(dM(), [wt(3, 6.9, 0.4)]));
+  return (s.add(e), e);
 }
 
 const Ce = 0.16,
@@ -31759,16 +32099,6 @@ function bM(s, t) {
   return (
     [-32, -12, 13, 31].forEach((i) => Nu(n, t, i, -3.55, 1)),
     [-26, 4, 26].forEach((i) => Nu(n, t, i, 5.55, -1)),
-    [-30, -12, 11, 28].forEach((i) => vM(e, i)),
-    yM(n, t, -9, -1.5),
-    Is(n, t, -15, 6.6),
-    Is(n, t, 14, 6.6),
-    Is(n, t, 34, 6.6),
-    Is(n, t, -50, 6.6),
-    Is(n, t, 56, 6.6),
-    Is(n, t, -56, -7.2),
-    MM(n, t),
-    nM(s, t),
     xM(s, t),
     e.add(n.build()),
     s.add(e),
@@ -36210,7 +36540,7 @@ class k1 extends zi {
   plan(t) {
     const e = {
       title: this.name,
-      sub: `${t.inventory.stock.serving} serving sets left`,
+      sub: window.__ppUnlimited && window.__ppUnlimited() ? "\u221E serving sets (Unlimited)" : `${t.inventory.stock.serving} serving sets left`,
     };
     return t.plate.active
       ? {
@@ -36324,7 +36654,7 @@ class ff extends zi {
       r = O1[this.ing],
       o = {
         title: this.name,
-        sub: `${n}/${i} portions left`,
+        sub: window.__ppUnlimited && window.__ppUnlimited() ? "\u221E portions (Unlimited)" : `${n}/${i} portions left`,
       };
     if (!t.hand)
       return n < i
@@ -36518,7 +36848,7 @@ class Ju extends zi {
       r = t.hand,
       o = {
         title: `${this.name}${t.selected === this.ing ? " · selected" : ""}`,
-        sub: `${n}/${i} portions left`,
+        sub: window.__ppUnlimited && window.__ppUnlimited() ? "\u221E portions (Unlimited)" : `${n}/${i} portions left`,
       },
       a = {
         ...o,
@@ -37561,7 +37891,7 @@ class K1 {
       (st > pv &&
         (this.ui.popup(
           st === 2 ? `Out of ${a.label}!` : `Low stock: ${a.label}`,
-          `${a.qty} left · press B to buy more`,
+          window.__ppUnlimited && window.__ppUnlimited() ? "Unlimited" : `${a.qty} left · press B to buy more`,
           !0,
         ),
         this.audio.deny()),
@@ -37861,9 +38191,11 @@ class tb {
       await e(0.55, "Building the street...", () =>
         Xy(this.sm.scene, this.colliders),
       ),
-      await e(0.75, "Placing lamps, poles, benches and plants...", () =>
-        bM(this.sm.scene, this.colliders),
-      ),
+      await e(0.75, "Placing lamps, poles, benches and plants...", () => {
+        bM(this.sm.scene, this.colliders);
+        streetUpgrade(this.sm.scene, this.colliders);
+        parkDetailUpgrade(this.sm.scene);
+      }),
       await e(0.9, "Setting up the pani puri stall...", () => {
         ((this.economy = new Sv()),
           (this.stall = new AM()),

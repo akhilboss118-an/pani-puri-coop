@@ -1,0 +1,39 @@
+/* v20 Level 2 "Popular Street Vendor": Stall Shop + seat summary */
+.sp-card{width:min(100%,640px)}
+.sp-list{max-height:min(48vh,430px);overflow-y:auto;padding-right:6px;color:#4a2010}
+.sp-h{margin:10px 0 4px;font:normal 15px "Lilita One",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#b8570c}
+.sp-h:first-child{margin-top:0}
+.sp-row{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:8px 10px;border-radius:16px}
+.sp-row:nth-of-type(odd){background:#f0dcb3aa}
+.sp-row .inf{display:flex;flex-direction:column;line-height:1.2;min-width:0}
+.sp-row .inf b{font:normal clamp(17px,1.5vw,20px) "Lilita One",sans-serif}
+.sp-row .inf b em{font:700 12px Hind,sans-serif;font-style:normal;color:#2f7d32;margin-left:6px}
+.sp-row .inf small{font-size:12.5px;font-weight:600;color:#7a4a26}
+.sp-row .fx{font-size:12.5px;font-weight:700;color:#b8570c}
+.sp-row .pips{display:flex;gap:4px}
+.sp-row .pips i{width:12px;height:12px;border-radius:50%;background:#d9c7a3;border:2px solid #a08868}
+.sp-row .pips i.on{background:#ffc42e;border-color:#b86e00}
+.sp-buy{display:inline-flex;align-items:center;gap:6px;min-width:86px;justify-content:center}
+.sp-buy .coin{display:inline-block;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a0,#f2b21c 60%,#b8780a);border:2px solid #fff1b0}
+.sp-buy.poor{filter:grayscale(.85) brightness(.9);opacity:.8}
+.sp-row .lock{font:normal 15px "Lilita One",sans-serif;color:#2f7d32;min-width:86px;text-align:center}
+.sp-miles{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:13px;font-weight:700;color:#8a7a66}
+.sp-miles li::before{content:"○ "}
+.sp-miles li.on{color:#2f7d32}
+.sp-miles li.on::before{content:"✔ "}
+.sp-sum{position:absolute;z-index:3;left:50%;bottom:-6px;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.sp-sum span{background:#241711;border:2px solid #ffd25a;border-radius:999px;padding:4px 14px;font:normal 15px "Lilita One",sans-serif;color:#fff1d6;white-space:nowrap}
+.sp-shopbtn{background:linear-gradient(#8bd16a,#4a9a35)!important;color:#fff}
+.sp-screen .lc-actions{gap:14px;opacity:1;animation:none}
+.lc-screen .lc-actions .sp-shopbtn{border-color:#d6f5c2}
+@media (max-height:520px){
+  .sp-list{max-height:52vh}
+  .sp-row{padding:4px 8px;gap:8px}
+  .sp-row .inf small{display:none}
+  .sp-sum span{font-size:12px;padding:2px 10px}
+}
+.ls-screen .lc-actions:has(.sp-shopbtn){flex-wrap:nowrap;gap:10px}
+.ls-screen .lc-actions:has(.sp-shopbtn) .lc-btn{font-size:clamp(16px,1.5vw,22px);padding:10px 22px;gap:8px;white-space:nowrap}
+.sp-shopbtn svg{width:22px;height:22px}
+.dev-btn{position:absolute;left:16px;bottom:16px;font-size:14px;opacity:.75;z-index:5}
+.dev-btn.on{opacity:1;background:#2f9e44;color:#fff;border-color:#d6f5c2}
